@@ -2,9 +2,14 @@ import numpy as np
 from scipy.special import expit,softmax
 from scipy.stats import rankdata
 import hashlib
+from numbers import Real
 LR=1.5
 STEPS=2
 def allocate(z,k,seed,split,flip):
+    """Legacy 1/True selects the main 60% experiment. Other rates are percentages."""
+    if not isinstance(flip, (Real, np.bool_)) or not 0 <= flip <= 100:
+        raise ValueError("Corruption rate must be a number between 0 and 100")
+    flip = float(flip)
     if split not in ('IID', 'Skew'):
         raise ValueError(f'Unknown allocation: {split}')
     if k < 2 or len(z['y']) % k or (split == 'Skew' and (k % 2 or (len(z['y']) // k) % 4)):
@@ -34,7 +39,18 @@ def refstats(w,X,y):
     loss=np.logaddexp(0,(1-2*y)*u)
     grad=(y-expit(u))[:,None]*X
     return grad.reshape(2,-1,len(w)).mean(1),loss.reshape(2,-1).mean(1)
+def _check_plane_key(key):
+    if isinstance(key, str):
+        if key in ('Plane', 'Plane-M', 'Proposed') or key in REMOVED:
+            return
+        if key.startswith('Tune:'):
+            params = tuple(map(float, key.split(':')[1:]))
+            if len(params) == 3 and np.isfinite(params).all():
+                return
+    raise ValueError(f"Unknown method or invalid tuning parameters: {key!r}")
+
 def plane(d,g,l,st,noise,key):
+    _check_plane_key(key)
     final=key.startswith('F_') or key.startswith('Tune:') or key=='Proposed'
     penalty=0.;momentum=.9;histcoef=1.
     if final:
@@ -145,7 +161,9 @@ def update(key,w,d,st,X,Y,noise,t):
         if trust.sum()==0:return np.zeros_like(w),a,1.
         a=trust/trust.sum()
         return (a@normalize(d))*np.linalg.norm(r),a,1.
-    else:return plane(d,*refstats(w,X,Y),st,noise,key)
+    else:
+        _check_plane_key(key)
+        return plane(d,*refstats(w,X,Y),st,noise,key)
     return a@d,a,1.
 def run(key,z,k,seed,split,flip,b,rng,rounds=20):
     X,Y=z['ref'],z['ry'].astype('f')
@@ -153,6 +171,8 @@ def run(key,z,k,seed,split,flip,b,rng,rounds=20):
     yield from assigned(key,X,Y,x,y,bad,digest,seed,b,rng,rounds,flip)
 
 def assigned(key,X,Y,x,y,bad,digest,seed,b,rng,rounds,flip):
+    if key not in METHODS and key not in ('MatchedM', 'FedValC1'):
+        _check_plane_key(key)
     k=len(x)
     assert len(Y)%2==0 and np.all(Y[:len(Y)//2]==0) and np.all(Y[len(Y)//2:]==1)
     n,p=x.shape[1:]

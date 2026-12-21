@@ -112,7 +112,7 @@ FedProx     N-BaIoT 99.551%  CICIoT2023 84.410%
 
 The check recomputes the comparison counts and three headline means per dataset from aggregate tables. Recomputing p-values from individual seeds requires the original run records.
 
-With NumPy, pandas and SciPy installed, run `python3 code/test_updates.py` for four [regression tests](code/test_updates.py) covering allocation, statistical edge cases, the progress ablation and LSHFed tie handling.
+With NumPy, pandas and SciPy installed, run `python3 code/test_updates.py` for six [regression tests](code/test_updates.py) covering allocation, corruption rates, method names, statistical edge cases, the progress ablation and LSHFed tie handling.
 
 ## Repository guide
 

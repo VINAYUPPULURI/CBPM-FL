@@ -13,6 +13,22 @@ class Checks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 model.allocate(z,k,1,split,0)
 
+    def test_corruption_bounds(self):
+        z = {'y': np.arange(600) % 2, 'x': np.ones((600,2))}
+        def labels(rate):
+            return model.allocate(z,6,1,'IID',rate)[1]
+        for rate in (-1, 101, np.nan, np.inf, None, '20'):
+            with self.subTest(rate=rate), self.assertRaises(ValueError):
+                labels(rate)
+        clean = labels(0)
+        for rate, count in [(False,0),(True,120),(1,120),(20,40),(40,80),(60,120),(100,200)]:
+            self.assertEqual(np.count_nonzero(labels(rate) != clean), count)
+
+    def test_unknown_method(self):
+        for key in ('FedAvgg', 'F_NoHistor', 'M_Typo', 'Tune:1:2', 'Tune:nan:1:0.9'):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                model.update(key,np.zeros(2),np.ones((6,2)),{},None,None,0,1)
+
     def test_constant(self):
         x=pd.Series(np.zeros(24))
         for y in (x,x+.1):
