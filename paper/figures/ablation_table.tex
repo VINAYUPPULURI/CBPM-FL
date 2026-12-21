@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering
+\caption{Paired macro F1 differences in points at round 40. Significant counts require both Holm-adjusted tests. Component exclusions use 24 clients and 60 percent corruption.}
+\label{tab:ablation_table}
+\small
+\begin{tabular}{lrrrrr}
+\hline
+Comparator & Settings & Mean gap & Higher & Sig. gains & Sig. losses \\
+\hline
+FedAvg & 32 & +1.514 & 32 & 32 & 0 \\
+FedProx & 32 & +1.546 & 32 & 32 & 0 \\
+FedDyn & 32 & +0.095 & 22 & 13 & 7 \\
+Equal weights & 32 & +0.155 & 20 & 10 & 0 \\
+Omit progress & 4 & +0.572 & 4 & 2 & 0 \\
+Omit weak class & 4 & +0.123 & 1 & 1 & 0 \\
+Omit history & 4 & +0.021 & 1 & 0 & 0 \\
+Omit balance penalty & 4 & +0.134 & 2 & 1 & 0 \\
+\hline
+\end{tabular}
+\end{table*}

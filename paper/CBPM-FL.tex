@@ -1,0 +1,379 @@
+\documentclass[conference]{IEEEtran}
+% IEEE conference template 062824. No funding footnote.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{microtype}
+\IfFileExists{algorithmic.sty}{\usepackage{algorithmic}}{}
+\usepackage{graphicx}
+\usepackage{flafter}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\makeatletter\let\directinput\@@input\makeatother
+\newcommand{\draftpassage}[1]{{#1}}
+\newcommand{\CB}{CBPM-FL}
+\newcommand{\unit}{\operatorname{unit}}
+\begin{document}
+\title{CBPM-FL for IoT Intrusion Detection\\Under Label Corruption}
+\author{\IEEEauthorblockN{Venkata Krishna Sai Vinay Uppuluri}
+\IEEEauthorblockA{\textit{Indian Institute of Information}\\
+\textit{Technology Agartala}\\
+Agartala, Tripura, India\\
+vinayuppuluri2005@gmail.com}
+\and
+\IEEEauthorblockN{Tejavathu Vishal}
+\IEEEauthorblockA{\textit{Indian Institute of Information}\\
+\textit{Technology Agartala}\\
+Agartala, Tripura, India\\
+vishaltejavathu@gmail.com}
+\and
+\IEEEauthorblockN{Jitendra Tembhurne}
+\IEEEauthorblockA{\textit{Department of Computer Science}\\
+\textit{\& Engineering}\\
+\textit{Indian Institute of Information}\\
+\textit{Technology, Nagpur}\\
+Nagpur 441108, India\\
+jtembhurne@iiitn.ac.in}}
+
+\maketitle
+\begin{abstract}
+A device with mislabeled traffic may still supply useful information to a federated intrusion detector. We studied how much weight to give its update when the server has a small labeled sample for evaluating the update.
+\draftpassage{In Class-Balanced Projected Momentum (CBPM-FL), the server measures the progress of each client on a small labeled sample, first on both classes together and then on the class with the higher loss. We also consider its progress in earlier rounds.}
+The server recalculates the weights at every round. We compared CBPM-FL with federated averaging (FedAvg) over 24 paired runs per setting. When we inverted about 60\% of the labels at one third of the sites, CBPM-FL gave higher mean macro F1 on N-BaIoT and CICIoT2023. On CICIoT2023 it detected about 25 more attacks per 4,096 decisions, with 40 fewer false alarms at round twenty.
+\draftpassage{When we repeated the comparison on a separate test sample with equal weights and the same momentum calculation, mean macro F1 fell by 0.155 percentage points at round forty.}
+\end{abstract}
+\begin{IEEEkeywords}
+federated learning, intrusion detection, Internet of Things, label noise, client weighting, differential privacy
+\end{IEEEkeywords}
+
+\section{Introduction}
+The importance of a client in federated averaging (FedAvg) is determined by how many data points it has for training \cite{avg}. Suppose there are two network cameras which have 1,000 flows each. Then they will get equal importance regardless of whether one of the cameras labels most of the attacks correctly and the other mostly marks them as benign.
+
+A federated intrusion detection system (IDS) can be trained using data from both cameras without moving the data out of the cameras \cite{flids}. Different clients might see very different kinds of traffic. For example, the CICIoT2023 testbed contains 33 attacks in seven categories on 105 devices \cite{cic}. If an attack is seen only by one camera, then removing this camera will remove all instances of the attack from training.
+
+With labeled records at the server, one can evaluate each client model \cite{val} or compute a reference update \cite{trust}. \draftpassage{Suppose that the update of one camera reduces the loss on benign records but increases it on attacks. The average loss may still decrease. Should this camera then get a higher weight?}
+
+\draftpassage{At the server we calculate one gradient for benign traffic and another for attacks. Even with the same model and training records, the updates may differ on account of the noise added during training.}
+
+The main contributions of this work are as follows.
+\begin{itemize}
+\item \draftpassage{We derive a client weight from three measurements of progress and examine how much an update favors one class over the other.}
+\item \draftpassage{Using the two gradients, we determine how much of the previous momentum to retain when the clients add noise to their updates.}
+\item Across two datasets we examine how class proportions, client count and privacy noise affect detection and the distribution of weights. We also test whether model loss reveals training membership.
+\end{itemize}
+
+\section{Related Work}
+\subsection{Federated Intrusion Detection}
+Meidan et al. modeled normal traffic separately for each device \cite{meidan}. Using federated learning on N-BaIoT, Olanrewaju-George and Pranggono obtained 90.39\% accuracy \cite{flids}. Salih and Ibrahim studied the effect of heterogeneous traffic at edge devices \cite{edge}.
+
+The proportion of attacks affects the interpretation of these figures. For example, if only ten of 1,000 flows are attacks, a detector that labels every flow benign achieves 99\% accuracy. It misses all ten attacks.
+
+\subsection{Client Weighting and Label Quality}
+FedProx adds a penalty for moving away from the model received by the client \cite{prox}. In FedHybrid the local learning rate depends on the gradient norm and the weight of a client depends on its distance from the mean model \cite{hybrid}.
+
+\draftpassage{FedVal considers the loss separately for each class \cite{val}, whereas FLTrust compares a client update with one obtained at the server \cite{trust}. In Zeno, both the reduction in loss and the size of the update affect its rank \cite{zeno}. The amount of noise may vary with the privacy requirements of the clients \cite{noise}. Here all clients use the same noise multiplier.}
+
+\draftpassage{In AQA-FL, an earlier version of our method, each client reported its loss, accuracy and mean prediction confidence on the training records.} A model that reproduces labeling errors may score well on these records. \draftpassage{In CBPM-FL, although the client sends only its update, the server requires labeled examples of both classes.}
+
+\section{Proposed Methodology}
+\subsection{Architecture and Training Workflow}
+At the beginning of round $t$, each participating device (client) receives the global model $\theta_t$. \draftpassage{Let $y=1$ for an attack and $y=0$ for a benign record. The probability assigned to the attack class is $p_\theta(x)=(1+\exp(-x^\top\theta))^{-1}$ for an input $x$. Each client minimizes mean binary cross-entropy in two full-batch steps per round at a learning rate of $\eta=1.5$. With $n$ records the gradient used at each step is}
+\begin{equation}
+\widetilde g=\frac{1}{n}\sum_{j=1}^n(p_\theta(x_j)-y_j)x_j+Z,\quad
+ Z\sim{\cal N}(0,(2b/n)^2I).
+\label{grad}
+\end{equation}
+\draftpassage{After the second step, client $i$ sends $d_i=\theta_{it}-\theta_t$. We draw fresh noise at each step. All unprotected comparisons run offline with $b=0$.}
+
+\subsection{Adaptive Client Weighting}
+\draftpassage{For the records of class $c$ at the server, let $L_c$ be the mean loss of the incoming model and $g_c=-\nabla L_c(\theta_t)$. Let $c^*$ denote the class with the larger loss. Writing $\unit(v)=v/\max(\|v\|_2,10^{-12})$, we obtain}
+\begin{align}
+ a_i &= d_i^\top\unit((g_0+g_1)/2),\\
+ r_i &= \frac{|L_1-L_0|}{L_1+L_0}\,d_i^\top\unit(g_{c^*}),\\
+ h_{i,t+1}&=0.7h_{i,t}+0.3a_i,\qquad h_{i,1}=0 .
+\end{align}
+\draftpassage{If both losses are equal, then $r_i=0$ for all the clients. They may still get different weights as the score $s_i=a_i+r_i+Hh_{i,t}$ depends on both the present and past progress along the mean negative gradient. We use $h_{i,t+1}$ only in the next round.}
+
+\draftpassage{For two local steps the nominal standard deviation of the noise along a fixed unit direction is $\tau=\eta\sqrt{2}(2b/n)$. We divide $s_i$ by the population standard deviation of the $K$ scores or by $\tau$, whichever is larger, to obtain $z_i$. Similarly, $x^{\prime}_i$ is the projection $d_i^\top\unit(g_1-g_0)$ divided by the larger of $\tau$ and the root mean square of these projections. The minimum divisor is $10^{-8}$.}
+
+\draftpassage{Suppose that two clients have projections of equal magnitude but opposite signs along $g_1-g_0$. If they have equal weights the two contributions cancel. Otherwise the sign depends on which client gets the higher weight. We penalize the square of the weighted mean of the scaled projections. For $q_i\geq0$ and $\sum_iq_i=1$, we obtain}
+\begin{equation}
+ p=\arg\max_q\left\{q^\top z-\sum_iq_i\log q_i-
+       \frac{\lambda}{2}(q^\top x')^2\right\}.\label{obj}
+\end{equation}
+\draftpassage{On differentiating with respect to $q_i$ and using the sum constraint, we get $p_i(u)\propto\exp(z_i-u x'_i)$, where $u=\lambda p(u)^\top x'$. The derivative of $u-\lambda p(u)^\top x'$ is $1+\lambda\operatorname{Var}_{p(u)}(x')$. It is always positive. We use 16 steps of bisection between $\lambda\min_i x'_i$ and $\lambda\max_i x'_i$ to find the root.}
+
+\draftpassage{Let $V_a$ denote the sample variance of the progress $a_i$ across the $K$ clients. Taking $U_i=1/K$, we modify the weights as follows.}
+\begin{align}
+ f&=\min\left(1,\sqrt{\frac{1/0.70-1}{K\|p-U\|_2^2}}\right),\\
+ w&=U+f\max(0,1-\tau^2/V_a)(p-U).\label{mix}
+\end{align}
+\draftpassage{If $V_a\leq\tau^2$, each client gets $1/K$. Since $U^\top(p-U)=0$, the factor $f$ limits $K\|w\|_2^2$ to at most $1/0.70$. The minimum denominator in either factor is $10^{-20}$.}
+
+\subsection{Projected Momentum}
+\draftpassage{Let $P_t$ project onto the span of $g_0$ and $g_1$. The rank $q_t$ counts singular values above $10^{-7}$. The component of the previous momentum $m_t$ outside this span is $o_t=(I-P_t)m_t$. With $D$ parameters and $m_1=0$, $v_1=0$, we get}
+\begin{align}
+ c_t&=\max\left(0,1-\frac{(D-q_t)v_t}{\max(\|o_t\|_2^2,10^{-20})}\right),\\
+ m_{t+1}&=\sum_iw_i d_i+\mu(P_tm_t+c_to_t),\\
+ \theta_{t+1}&=\theta_t+m_{t+1},\\
+ v_{t+1}&=\tau^2\sum_iw_i^2+(\mu c_t)^2v_t .
+\end{align}
+\draftpassage{For example, suppose $\|o_t\|_2^2$ is twice the estimated noise energy $(D-q_t)v_t$ and exceeds $10^{-20}$. Then half of $o_t$ is retained. The current update is used in full. As the weights themselves depend on the noisy updates, $v_t$ is only an estimate.}
+
+\subsection{Computation and Communication}
+For $N$ training records distributed among $K$ clients and a model with $D$ parameters, $E$ full-batch steps require $O(END)$ work per round. Averaging the models takes $O(KD)$. The additional cost depends on where the models are evaluated (Table~\ref{cost}).
+\draftpassage{In CBPM-FL the server evaluates one model on $R$ reference records for all $K$ clients. The decomposition takes $O(D)$ work. We store $K$ history values, a momentum vector and a variance estimate. Sending and receiving $D$ single-precision values each way takes $8D$ bytes per client per round before headers.}
+
+\begin{table}[tb]
+\centering
+\caption{Server work per round under full participation. Each client takes two local steps.}
+\label{cost}
+\footnotesize
+\begin{tabular}{ll}\hline
+Method & Server work\\\hline
+FedAvg, FedProx, FedAvgM, FedDyn & $O(KD)$\\
+FedHybrid & $O(KD)$\\
+FLTrust & $O(ERD+KD)$\\
+FedVal & $O((K+5)RD+KD)$\\
+Zeno & $O(KRD+K\log K)$\\
+LSHFed & $O(16KD+K\log K)$\\
+CBPM-FL & $O(RD+KD+16K)$\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Protecting the Model Updates}
+For a given model, replacing one record can change the mean gradient by at most $2/n$ since each record gradient has norm at most one. \draftpassage{In (\ref{grad}), $\|x_j\|_2=1$ and $|p_\theta(x_j)-y_j|\leq1$. We keep the client assignments, sample sizes, label changes, scaling parameters and public reference set fixed when replacing a record.}
+
+Conditional on previous outputs, each query with fresh, independent Gaussian noise costs $1/(2b^2)$ in zero-concentrated differential privacy (DP) \cite{bun}. Clients have disjoint records and compose in parallel. For $2T$ successive queries at a client,
+\begin{equation}
+ \rho=T/b^2,\qquad \epsilon=\rho+2\sqrt{\rho\log(1/\delta)} .
+\end{equation}
+\draftpassage{The client uses two gradient queries per round. No further query is required as the server calculates the scores from the protected updates, previous state and public records. Under Gaussian DP \cite{gdp}, put $\nu=\sqrt{2T}/b$. If $\Phi$ is the standard normal distribution function, a second bound on $\epsilon$ is obtained by solving}
+\begin{equation}
+ \delta=\Phi(\nu/2-\epsilon/\nu)-e^\epsilon\Phi(-\nu/2-\epsilon/\nu).
+\end{equation}
+\draftpassage{Both bounds in each row of Table~\ref{budgets} assume ideal Gaussian noise. At $b=4$ and $\delta=10^{-6}$, the Gaussian DP bound increases from 8.306 to 12.595 when the number of rounds is doubled from twenty to forty.}
+
+\begin{table}[tb]
+\centering\small
+\caption{Single-run record privacy bounds for $\delta=10^{-6}$. The last two columns give $\epsilon$ for the same Gaussian noise.}
+\label{budgets}
+\begin{tabular}{rrrr}\hline
+$b$ & Rounds & zCDP conversion & Gaussian DP\\\hline
+2 & 20 & 21.623 & 19.424\\
+4 & 20 & 9.561 & 8.306\\
+4 & 40 & 14.254 & 12.595\\
+8 & 20 & 4.468 & 3.747\\\hline
+\end{tabular}
+\end{table}
+
+\section{Experimental Setup}
+\subsection{Dataset Sources and Site Selection}
+\draftpassage{Each of the nine N-BaIoT devices \cite{meidan,uci} supplied benign traffic and three Gafgyt attacks, combo, junk and scan. We reserved devices 2 and 3 for testing and drew the training and reference records from the other seven. The clients were simulated. In the CICIoT2023 shard \cite{cic,cicraw} we excluded the binary, multiclass and attack-category labels.} After excluding label fields, CICIoT2023 had 39 inputs.
+
+After applying $\operatorname{sign}(x)\log(1+|x|)$ to each numeric feature, we store the results in single precision and group the records by feature hash. \draftpassage{As device identifiers were unavailable in CICIoT2023, we rounded each transformed feature to two decimal places for grouping alone. Groups whose hash gave a remainder of one on division by seven formed the test pool. We retained one copy of a repeated vector within each pool.}
+
+We normalize using the mean and standard deviation of each feature from the reference set. \draftpassage{For each standardized input $u$ we first compute $a=\tanh(u/2)$. From $|a|$ we subtract its mean over the reference set, feature by feature. We append these differences and a constant one to $a$ and divide the resulting vector by its Euclidean norm. The model has 231 parameters for N-BaIoT and 79 for CICIoT2023.}
+
+The numbers of training and test samples per dataset for N-BaIoT and the CICIoT2023 shard were fixed at 12,288 and 4,096, respectively. \draftpassage{The reference set contained 512 records of each class. We excluded a test record if it differed from a reference or development record by at most 0.001 in every standardized feature. At a distance of 0.01, 693 N-BaIoT and 332 CICIoT2023 test records were still close to training or reference records. We used this larger exclusion distance for a second sample of 2,048 records per dataset, also excluding near matches to the first test set.} Half of the samples in all standard sets are benign. There was no feature vector repeated in more than one of the training, reference, test and membership probe data sets within a run.
+
+\subsection{Matched IID and Non-IID Partitions}
+For each experiment, the same training samples were used for two different distributions. Samples were randomly distributed in the IID setting. In the non-IID setting, attacks accounted for 25\% of the samples at half of the clients and 75\% at the remaining ones. This refers to the pre-inversion label distribution. About 60\% of the labels were inverted at one third of the clients in the main experiment. Client sizes, test samples and initialization were kept constant between different allocations.
+
+In the main experiment (seeds 6101--6124), six or twelve clients completed twenty rounds of training on each data set. The algorithms were executed at $b=2,4,8$ with independent noise draws and a constant total number of samples. \draftpassage{With six clients at $b=4$ we repeated the experiment without inverting any label.} Table~\ref{main} reports detection performance under severe label corruption.
+
+\begin{table*}[!tb]
+\centering
+\caption{Detection at round twenty under 60\% inversion at one third of the clients. Percentages are averaged over six and twelve clients, three noise multipliers and 24 seeds. Skew denotes the non-IID split.}
+\label{main}
+\footnotesize
+\begin{tabular}{lllrrrr}\hline
+Dataset & Split & Method & Accuracy & Precision & Recall & Macro F1\\\hline
+N-BaIoT & IID & CBPM-FL & 99.616 & 99.465 & 99.769 & 99.616\\
+ &  & FedAvg & 99.546 & 99.464 & 99.629 & 99.546\\
+ &  & FedProx & 99.546 & 99.464 & 99.628 & 99.546\\
+ &  & FedDyn & 99.616 & 99.458 & 99.776 & 99.616\\
+\hline
+ & Skew & CBPM-FL & 99.607 & 99.472 & 99.743 & 99.607\\
+ &  & FedAvg & 99.556 & 99.445 & 99.669 & 99.556\\
+ &  & FedProx & 99.555 & 99.445 & 99.667 & 99.555\\
+ &  & FedDyn & 99.597 & 99.413 & 99.784 & 99.597\\
+\hline
+CICIoT2023 & IID & CBPM-FL & 86.420 & 96.817 & 75.324 & 86.250\\
+ &  & FedAvg & 84.917 & 95.497 & 73.295 & 84.711\\
+ &  & FedProx & 84.902 & 95.495 & 73.264 & 84.694\\
+ &  & FedDyn & 86.329 & 97.490 & 74.585 & 86.137\\
+\hline
+ & Skew & CBPM-FL & 86.013 & 96.989 & 74.462 & 85.817\\
+ &  & FedAvg & 84.340 & 93.656 & 74.079 & 84.150\\
+ &  & FedProx & 84.309 & 93.651 & 74.011 & 84.118\\
+ &  & FedDyn & 85.635 & 94.689 & 76.133 & 85.468\\
+\hline\end{tabular}\end{table*}
+
+For each seed from 7101 to 7124 we selected two of the six clients or eight of the 24 clients. At the selected sites we inverted 0\%, 20\%, 40\% or 60\% of the training labels. Every record inverted at 20\% was also inverted at 40\% and 60\%. Test labels remained unchanged. \draftpassage{Training continued for forty rounds at $b=4$. We used the second test sample for this experiment.}
+
+\subsection{Algorithm-Specific Settings}
+All FedAvg clients get a weight of $1/K$ when they have an equal number of samples. FedProx includes an additional penalty term $0.025\|\theta-\theta_t\|_2^2$ in the objective function.
+\draftpassage{In comparing FedAvgM \cite{flids,momentum}, FedDyn \cite{dyn}, FedVal \cite{val}, FLTrust \cite{trust}, Zeno \cite{zeno}, LSHFed \cite{lsh} and FedHybrid \cite{hybrid}, we used the same binary detector. The momentum in FedAvgM was 0.9 and the regularization coefficient in FedDyn was 0.05. Our adaptation of LSHFed selected half the clients using 16 random projections. FedVal, FLTrust and Zeno used the same reference records as CBPM-FL. In each protected run the clients used (\ref{grad}).}
+
+\draftpassage{We tried two values each for $H$ (0.5, 1), $\lambda$ (1, 4) and $\mu$ (0.9, 0.95). For each dataset we kept aside 6,144 training and 2,048 validation records for this purpose. With six clients and $b=4$, the combination $(0.5,1,0.9)$ gave the highest mean macro F1 over eight seeds, both allocations and both datasets. The history decay and the lower bound on Jain's index remained fixed.}
+
+\subsection{Performance Metrics and Statistical Tests}
+For pooled data we add the confusion counts before calculating macro F1. Precision gives the fraction of alerts that correspond to attacks and recall the fraction of attacks detected. For the false positive rate (FPR), we divide the number of false alarms by the number of benign records.
+
+Each seed gives one paired difference in macro F1. The exact two-sided Wilcoxon signed-rank test assumes symmetry of the differences under the null. We omit zero differences and assign average ranks to ties. For the mean differences we use paired $t$ tests and pointwise 95\% intervals.
+
+At round twenty, two datasets, two allocations, two client counts, three noise levels and two baselines give 48 primary comparisons. We apply Holm's correction \cite{holm} to each test type separately and repeat the adjustment across 517 comparisons as a sensitivity check. \draftpassage{We consider a difference significant if both adjusted $p$-values are below 0.05. For the comparison with equal weights at round forty, each seed gives one mean difference over 32 settings. For the individual settings we adjust for 288 comparisons at rounds twenty and forty.} All intervals describe training variation on fixed test records. Table~\ref{abl} summarizes the paired comparisons for each component of CBPM-FL.
+
+\begin{table*}[!tb]
+\centering
+\caption{CBPM-FL minus each comparator at round forty in macro F1 points. Higher counts positive gaps. Significant gains and losses require both adjusted tests. Omissions use 24 clients and 60\% inversion.}
+\label{abl}
+\footnotesize
+
+\begin{tabular}{lrrrrr}
+\hline
+Comparator & Settings & Mean gap & Higher & Sig. gains & Sig. losses \\
+\hline
+FedAvg & 32 & +1.514 & 32 & 32 & 0 \\
+FedProx & 32 & +1.546 & 32 & 32 & 0 \\
+FedDyn & 32 & +0.095 & 22 & 13 & 7 \\
+Equal weights & 32 & +0.155 & 20 & 10 & 0 \\
+Omit progress & 4 & +0.572 & 4 & 2 & 0 \\
+Omit weak class & 4 & +0.123 & 1 & 1 & 0 \\
+Omit history & 4 & +0.021 & 1 & 0 & 0 \\
+Omit balance penalty & 4 & +0.134 & 2 & 1 & 0 \\
+\hline
+\end{tabular}
+\end{table*}
+\section{Results and Discussion}
+\subsection{Detection Under Label Corruption}
+Of the 4,096 CICIoT2023 test records, 2,048 were attacks. After twenty rounds under severe corruption, FedAvg missed an average of 538.9 attacks and CBPM-FL missed 514.2 (Table~\ref{main}). Recall increased from 73.69\% to 74.89\%. Detecting these additional attacks also produced about 40 fewer false alarms.
+
+Mean macro F1 increased from 84.430\% to 86.033\% on CICIoT2023 and from 99.551\% to 99.611\% on N-BaIoT. Both tests supported the gain in 46 of 48 comparisons with FedAvg and FedProx after adjustment for the 48 primary comparisons. \draftpassage{The same 46 remained significant after correction across 517 comparisons. Both exceptions were on N-BaIoT.}
+
+\subsection{Detection at Matched Privacy Budgets}
+The macro F1 of CBPM-FL with six clients on IID CICIoT2023 at $b=4$ increased from 83.98\% at the fifth round to 86.22\% at the twentieth round. For twelve clients on the same data split, the increase in $b$ from 4 to 8 decreased the final F1 from 86.38\% to 86.23\%.
+\draftpassage{With this change in $b$, the Gaussian DP bound on $\epsilon$ decreased from 8.306 to 3.747 at $\delta=10^{-6}$. Increasing $b$ also raises the variance against which we compare $V_a$ in (\ref{mix}).}
+
+Fig.~\ref{rates} shows how macro F1 varied with the fraction of inverted labels at round forty.
+
+\begin{figure}[!tb]
+\centering\includegraphics[width=\linewidth]{figures/corruption.pdf}
+\caption{Macro F1 at round forty, averaged over both allocations and client counts (6 and 24) at $b=4$. The panels use different vertical scales. Bars show pointwise 95\% intervals.}
+\label{rates}
+\end{figure}
+
+\subsection{Contribution of Each Score}
+Table~\ref{abl} gives the difference in macro F1 between the full rule and each reduced rule. A negative value favors removal.
+\draftpassage{With six clients and $b=4$ we tried 13 variations of the weighting and update rules. Omitting momentum reduced mean macro F1 at round twenty by 0.705 percentage points. Both tests supported the reduction in all four settings after adjustment for 52 comparisons. When we gave each client equal weight, only one of the four differences remained significant.}
+
+\draftpassage{To examine the effect of weighting alone, we put $w_i=1/K$ in the update and variance estimate, retaining the same momentum calculation. At round forty CBPM-FL gave 90.486\% mean macro F1 as against 90.331\% with equal weights. The gain averaged 0.155 points (95\% interval 0.132 to 0.177). All 24 seed averages favored CBPM-FL (paired $t$ test $p=9.29\times10^{-13}$, signed-rank test $p=1.19\times10^{-7}$).}
+
+\draftpassage{On CICIoT2023 the direction of the difference depended on how many labels were inverted (Fig.~\ref{wg}). With 60\% inversion, macro F1 increased from 81.256\% with equal weights to 82.039\% with CBPM-FL. At 40\% inversion, equal weighting led by 0.181 points. When we omitted only the history term, none of the four differences in the extended experiment was significant.}
+
+\begin{figure}[!tb]
+\centering\includegraphics[width=\linewidth]{figures/weighting.pdf}
+\caption{CBPM-FL minus the equal-weight control at round forty. Bars show pointwise 95\% intervals for paired differences in macro F1.}
+\label{wg}
+\end{figure}
+
+\subsection{Distribution of Client Influence}
+With $K$ clients, Jain's index \cite{jain} is
+\begin{equation}
+ J=\frac{(\sum_i w_i)^2}{K\sum_i w_i^2}.
+\end{equation}
+If one client receives all the weight, $J=1/K$. On N-BaIoT under severe corruption, CBPM-FL reached 99.611\% macro F1 at round twenty while the mean index was 0.736. \draftpassage{Though the affected clients had one third of the training records, they received only 5.21\% of the weight on N-BaIoT and 11.16\% on CICIoT2023 on average at round twenty. The lower bound of 0.70 applies to $J$ in each round. Equal weights need not give equal detection rates.}
+
+\subsection{Client Count and Communication}
+If the number of examples is kept constant, then doubling the number of clients reduces the number of examples per client by half and increases the noise scale on each mean twofold.
+\draftpassage{When $b=4$, the increase from six to 24 clients raised mean macro F1 at round forty by 0.469 percentage points on N-BaIoT and 0.034 on CICIoT2023. After correction for eight exploratory comparisons, only the difference on N-BaIoT remained significant. On the second N-BaIoT test sample with 60\% inversion, FedDyn led CBPM-FL by 0.644 points (Fig.~\ref{rates}).}
+
+\subsection{Training Membership}
+What is the probability that, for a randomly selected training example and a randomly selected non-training example, the model will give a lower loss to the training example? We sorted the two data sets according to their negative cross-entropy with respect to the original labels. The membership AUC for random sorting is 0.5 if ties are counted as half.
+
+\draftpassage{At round twenty we compared the training records with 4,096 records kept aside for the membership test. With label inversion, the mean AUC for CBPM-FL was 0.4983. When we included the clean runs for all three methods, both tests detected departures from 0.5 in 74 of 84 settings after correction. Reversing the order changes an AUC below 0.5 to one above 0.5. Small differences between the two fixed samples may recur across seeds.}
+
+\subsection{Comparison on the Earlier AQA-FL Splits}
+In the comparison using seeds 1101--1112, six clients completed ten rounds of training on each data set (offline and at $b=4$). Each dataset supplied 3,072 training and 2,048 test samples. Tables~\ref{old} and~\ref{matched} report the offline and noise-protected comparisons, respectively.
+
+\begin{table*}[!tb]
+\centering\footnotesize
+\caption{Offline comparison at round ten. Means over both datasets and both client allocations used for AQA-FL. Dashes indicate untested settings.}
+\label{old}
+
+\begin{tabular}{lrr}\hline
+Method & Original (\%) & Holdout (\%)\\\hline
+FedAvg & 92.434 & 91.215\\
+FedProx & 92.445 & 91.226\\
+LSHFed & 91.471 & ---\\
+FL-CNN & 83.166 & ---\\
+MLP (5, 2) & 51.746 & ---\\
+AQA-FL & 92.757 & 91.666\\
+CBPM-FL & 93.006 & 91.539\\\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!tb]
+\centering
+\caption{Mean macro F1 (\%) at round ten on the earlier AQA-FL splits with six clients, 12 paired seeds and $b=4$. NB denotes N-BaIoT and CIC denotes CICIoT2023. Each mean averages four settings equally.}
+\label{matched}
+\footnotesize
+\begin{tabular}{lrrrrr|rrrrr}\hline
+&\multicolumn{5}{c|}{Original splits}&\multicolumn{5}{c}{Stricter holdouts}\\
+\cline{2-11}
+Method & NB IID & NB skew & CIC IID & CIC skew & Mean & NB IID & NB skew & CIC IID & CIC skew & Mean\\\hline
+FedAvg~\cite{avg} & 99.552 & 99.329 & 86.181 & 85.992 & 92.763 & 98.665 & 98.157 & 83.626 & 83.371 & 90.955\\
+FedProx~\cite{prox} & 99.544 & 99.288 & 86.190 & 85.983 & 92.751 & 98.657 & 98.104 & 83.658 & 83.417 & 90.959\\
+FedDyn~\cite{dyn} & 99.300 & 99.223 & 86.896 & 86.463 & 92.970 & 98.551 & 97.994 & 84.589 & 84.495 & 91.407\\
+FedAvgM~\cite{momentum} & 99.316 & 98.758 & 86.505 & 86.363 & 92.736 & 98.393 & 97.627 & 84.405 & 84.310 & 91.184\\
+FedVal~\cite{val} & 99.561 & 99.540 & 86.263 & 86.142 & 92.877 & 98.673 & 98.531 & 83.727 & 83.710 & 91.160\\
+FLTrust~\cite{trust} & 99.561 & 99.556 & 85.949 & 85.735 & 92.700 & 98.665 & 98.568 & 83.540 & 83.289 & 91.016\\
+Zeno~\cite{zeno} & 99.556 & 99.565 & 86.151 & 86.051 & 92.831 & 98.678 & 98.584 & 83.749 & 83.472 & 91.121\\
+LSHFed~\cite{lsh} & 99.500 & 99.255 & 86.256 & 85.757 & 92.692 & 98.547 & 98.152 & 83.762 & 83.471 & 90.983\\
+FedHybrid~\cite{hybrid} & 99.556 & 99.280 & 86.116 & 85.786 & 92.684 & 98.637 & 98.136 & 83.649 & 83.352 & 90.944\\
+Uniform & 99.288 & 98.166 & 86.753 & 86.254 & 92.615 & 97.294 & 96.272 & 84.626 & 84.413 & 90.651\\
+\textbf{CBPM-FL} & \textbf{99.691} & \textbf{99.752} & \textbf{86.926} & \textbf{87.151} & \textbf{93.380} & \textbf{98.641} & \textbf{98.690} & \textbf{84.985} & \textbf{84.948} & \textbf{91.816}\\
+\hline\end{tabular}
+\end{table*}
+\draftpassage{We used the same allocation of records to clients as in the original AQA-FL experiments. All four confusion counts for FedAvg agreed with the earlier counts in each of the 96 runs. The offline comparisons use the saved results for AQA-FL and the other methods, including FL-CNN \cite{forensic} and MLP \cite{smallmlp} adaptations. The models differed in architecture and access to labels.}
+
+\draftpassage{On the original splits CBPM-FL gave 93.006\% mean macro F1 without privacy noise and AQA-FL gave 92.757\% (Table~\ref{old}). With the earlier stricter holdouts, AQA-FL led by 0.127 points (91.666\% against 91.539\%). Neither difference remained significant after correction across 45 comparisons.}
+
+\draftpassage{In Table~\ref{matched} all nine adaptations used the same detector. The earlier holdouts used devices 8 and 9 and separate CICIoT2023 feature groups, distinct from the round-forty test sample. On the earlier holdouts, CBPM-FL led FedAvg by 0.861 points and FedDyn by 0.408 points. Both gains remained significant after correction across 100 comparisons in each test.}
+
+\section{Limitations}
+The 24 seeds measure variation in training on the same test records. \draftpassage{Related flows may occur in different simulated partitions, particularly on CICIoT2023. In the preliminary runs we had reused the same holdout groups at different stages. We corrected the group selection and repeated the experiments. As earlier experiments used records from the same sources, this is an internal validation.}
+
+\draftpassage{Suppose that only one camera has seen an attack and that the reference set has no example of it. The update from this camera may help detect the attack even if it gets a low weight. On the second CICIoT2023 test sample with 60\% inversion, 96.51\% of the alerts corresponded to attacks. However, only 67.35\% of the attacks were detected.} With equal numbers of attacks and benign records, these counts give little indication of the daily alert volume at a new device.
+
+The membership tests covered individual checkpoints. What an observer could learn from the complete reporting history remains open. The privacy bound covers one run with fixed preprocessing and excludes evaluation and repeated releases. \draftpassage{Selection of the records, choice of the coefficients and disclosure of the reference set are also outside this bound. We used pseudorandom noise in finite precision.}
+
+\section{Conclusion and Future Work}
+CBPM-FL gave higher mean macro F1 than FedAvg and FedProx at round twenty on both datasets under severe label corruption. On N-BaIoT all three methods detected nearly all attacks. On CICIoT2023 the additional 25 detections per 4,096 decisions were accompanied by about 40 fewer false alarms.
+\draftpassage{At round forty the mean gain was 1.514 points over FedAvg and 0.155 points over equal weighting with the same momentum calculation. On CICIoT2023, equal weighting led at 40\% inversion and CBPM-FL at 60\%. If we omit one attack type from the reference set, how many such attacks will the detector miss?}
+
+\begin{thebibliography}{00}
+\bibitem{avg} B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. Ag\"uera y Arcas, ``\href{https://proceedings.mlr.press/v54/mcmahan17a.html}{Communication-efficient learning of deep networks from decentralized data},'' in \emph{Proc. AISTATS}, vol. 54, 2017, pp. 1273--1282.
+\bibitem{flids} B. Olanrewaju-George and B. Pranggono, ``\href{https://doi.org/10.1016/j.csa.2024.100068}{Federated learning-based intrusion detection system for the internet of things using unsupervised and supervised deep learning models},'' \emph{Cyber Security Appl.}, vol. 3, Art. no. 100068, 2025.
+\bibitem{cic} Canadian Institute for Cybersecurity, University of New Brunswick, \href{https://www.unb.ca/cic/datasets/iotdataset-2023.html}{CIC IoT Dataset 2023}, 2023.
+\bibitem{val} V. Valadi \emph{et al.}, ``\href{https://www.usenix.org/conference/usenixsecurity23/presentation/valadi}{FedVal: Different good or different bad in federated learning},'' in \emph{Proc. USENIX Security}, 2023, pp. 6365--6380.
+\bibitem{trust} X. Cao, M. Fang, J. Liu, and N. Z. Gong, ``\href{https://www.ndss-symposium.org/wp-content/uploads/ndss2021_6C-2_24434_paper.pdf}{FLTrust: Byzantine-robust federated learning via trust bootstrapping},'' NDSS, 2021.
+\bibitem{meidan} Y. Meidan \emph{et al.}, ``\href{https://doi.org/10.1109/MPRV.2018.03367731}{N-BaIoT---Network-based detection of IoT botnet attacks using deep autoencoders},'' \emph{IEEE Pervasive Comput.}, vol. 17, no. 3, pp. 12--22, 2018.
+\bibitem{edge} K. M. M. Salih and N. B. Ibrahim, ``\href{https://doi.org/10.1063/5.0257114}{FedForensics-IoT: A non-IID federated learning framework for forensic investigation of IoT attacks on edge devices},'' \emph{AIP Conf. Proc.}, vol. 3211, Art. no. 030022, 2025.
+\bibitem{prox} T. Li \emph{et al.}, ``\href{https://proceedings.mlsys.org/paper/2020/file/1f5fe83998a09396ebe6477d9475ba0c-Paper.pdf}{Federated optimization in heterogeneous networks},'' in \emph{Proc. MLSys}, vol. 2, 2020, pp. 429--450.
+\bibitem{hybrid} M. Dubey, J. Tembhurne, and R. Makhijani, ``\href{https://doi.org/10.1109/TETCI.2025.3575420}{Enhancing federated learning through differential privacy: Introducing FedHybrid for multicenter diverse heart disease datasets},'' \emph{IEEE Trans. Emerg. Topics Comput. Intell.}, vol. 9, no. 6, pp. 4217--4230, 2025.
+\bibitem{zeno} C. Xie, S. Koyejo, and I. Gupta, ``\href{https://proceedings.mlr.press/v97/xie19b.html}{Zeno: Distributed stochastic gradient descent with suspicion-based fault-tolerance},'' in \emph{Proc. ICML}, vol. 97, 2019, pp. 6893--6901.
+\bibitem{noise} S. Malekmohammadi, Y. Yu, and Y. Cao, \href{https://proceedings.mlr.press/v235/malekmohammadi24a.html}{Noise-aware algorithm for heterogeneous differentially private federated learning}, in \emph{Proc. ICML}, vol. 235, 2024, pp. 34461--34498.
+\bibitem{bun} M. Bun and T. Steinke, \href{https://arxiv.org/abs/1605.02065}{Concentrated differential privacy: Simplifications, extensions, and lower bounds}, in \emph{Proc. TCC}, 2016, pp. 635--658.
+\bibitem{gdp} J. Dong, A. Roth, and W. J. Su, \href{https://doi.org/10.1111/rssb.12454}{Gaussian differential privacy}, \emph{J. R. Stat. Soc. B}, vol. 84, no. 1, pp. 3--37, 2022.
+\bibitem{uci} Y. Meidan \emph{et al.}, ``\href{https://doi.org/10.24432/C5RC8J}{Detection of IoT botnet attacks N-BaIoT},'' UCI Machine Learning Repository, dataset, 2018.
+\bibitem{cicraw} lacg030175, \href{https://huggingface.co/datasets/lacg030175/CIC-IoT-2023-raw/tree/bf5d03fd4b44bbd2c22da37007ba89f01e97efc1/random}{CIC-IoT-2023-raw}, CICIoT2023 subsample, Hugging Face, \emph{random} split, training shard, revision bf5d03f.
+\bibitem{momentum} T.-M. H. Hsu, H. Qi, and M. Brown, ``\href{https://arxiv.org/abs/1909.06335}{Measuring the effects of non-identical data distribution for federated visual classification},'' arXiv:1909.06335, 2019.
+\bibitem{dyn} D. A. E. Acar \emph{et al.}, Federated learning based on dynamic regularization, in \emph{Proc. ICLR}, 2021.
+\bibitem{lsh} G. Cheng \emph{et al.}, ``\href{https://ojs.aaai.org/index.php/AAAI/article/view/39184}{LSHFed: Robust and communication-efficient federated learning with locally-sensitive hashing gradient mapping},'' \emph{AAAI}, 2026.
+\bibitem{holm} S. Holm, ``\href{https://www.jstor.org/stable/4615733}{A simple sequentially rejective multiple test procedure},'' \emph{Scand. J. Stat.}, vol. 6, no. 2, pp. 65--70, 1979.
+\bibitem{jain} R. Jain, D.-M. Chiu, and W. R. Hawe, ``\href{https://www.cs.wustl.edu/~jain/papers/ftp/fairness.pdf}{A quantitative measure of fairness and discrimination for resource allocation in shared computer system},'' Digital Equipment Corp., DEC-TR-301, 1984.
+\bibitem{forensic} H. Mohamed, N. Koroniotis, and N. Moustafa, ``\href{https://doi.org/10.1145/3579375.3579387}{Digital forensics based on federated learning in IoT environment},'' in \emph{Proc. Australas. Comput. Sci. Week}, 2023, pp. 92--101.
+\bibitem{smallmlp} W. Almutairi and T. Moulahi, ``\href{https://doi.org/10.3390/computers12080157}{Joining federated learning to blockchain for digital forensics in IoT},'' \emph{Computers}, vol. 12, no. 8, 157, 2023.
+\end{thebibliography}\end{document}

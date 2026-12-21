@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\caption{Offline binary IDS comparison on the original AQA-FL Table VI assignments. Mean macro F1 (percent) at round ten over 12 paired seeds. Two of six clients had about 60 percent inverted labels. Baseline scores use saved AQA-FL study runs. Methods differ in architecture and reference access. NB denotes N-BaIoT and CIC denotes CICIoT2023. Skew is non-IID. The last column averages all four settings.}
+\label{tab:table_vi}
+\small
+\begin{tabular}{lrrrrr}
+\hline
+Method & NB IID & NB skew & CIC IID & CIC skew & Mean \\
+\hline
+Original splits &  &  &  &  &  \\
+FedAvg & 99.593 & 99.475 & 86.644 & 84.025 & 92.434 \\
+FedProx & 99.593 & 99.479 & 86.656 & 84.050 & 92.445 \\
+LSHFed & 98.100 & 98.442 & 86.221 & 83.121 & 91.471 \\
+FL-CNN & 88.714 & 88.665 & 77.913 & 77.370 & 83.166 \\
+MLP (5, 2) & 62.264 & 59.817 & 44.803 & 40.098 & 51.746 \\
+AQA-FL & 99.626 & 99.679 & 86.781 & 84.944 & 92.757 \\
+Proposed & 99.556 & 99.540 & 86.662 & 86.265 & 93.006 \\
+Stricter holdouts &  &  &  &  &  \\
+FedAvg & 99.227 & 98.889 & 84.770 & 81.976 & 91.215 \\
+FedProx & 99.223 & 98.897 & 84.765 & 82.019 & 91.226 \\
+AQA-FL & 99.341 & 99.390 & 84.827 & 83.107 & 91.666 \\
+Proposed & 98.669 & 98.560 & 84.495 & 84.431 & 91.539 \\
+\hline
+\end{tabular}
+\end{table*}

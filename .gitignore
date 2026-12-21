@@ -1,0 +1,22 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+/DATASET/
+/data/
+/Literature Survey Reference Papers/*.pdf
+/results/*
+!/results/Experiment report.pdf
+!/results/locked.json
+!/results/final_review/
+/results/final_review/every_round.csv
+/results/final_review/checkpoints.csv
+/results/final_review/stress_metrics.csv
+/results/final_review/membership.csv

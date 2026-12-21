@@ -1,0 +1,13 @@
+{
+  "parameters": [
+    0.5,
+    1.0,
+    0.9
+  ],
+  "order": [
+    "history",
+    "penalty",
+    "momentum"
+  ],
+  "criterion": "mean development macro F1"
+}

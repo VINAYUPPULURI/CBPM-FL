@@ -1,0 +1,36 @@
+\begin{table*}[t]
+\centering
+\caption{Shared detector with Gaussian multiplier 4. Mean macro F1 (percent) at round ten over 12 paired seeds. Two of six clients had about 60 percent inverted labels. NB denotes N-BaIoT and CIC denotes CICIoT2023. Skew is non-IID. The last column averages all four settings.}
+\label{tab:table_vi_private}
+\small
+\begin{tabular}{lrrrrr}
+\hline
+Method & NB IID & NB skew & CIC IID & CIC skew & Mean \\
+\hline
+Original splits &  &  &  &  &  \\
+FedAvg & 99.552 & 99.329 & 86.181 & 85.992 & 92.763 \\
+FedProx & 99.544 & 99.288 & 86.190 & 85.983 & 92.751 \\
+FedDyn & 99.300 & 99.223 & 86.896 & 86.463 & 92.970 \\
+FedAvgM & 99.316 & 98.758 & 86.505 & 86.363 & 92.736 \\
+FedVal & 99.561 & 99.540 & 86.263 & 86.142 & 92.877 \\
+FLTrust & 99.561 & 99.556 & 85.949 & 85.735 & 92.700 \\
+Zeno & 99.556 & 99.565 & 86.151 & 86.051 & 92.831 \\
+LSHFed & 99.500 & 99.255 & 86.256 & 85.757 & 92.692 \\
+FedHybrid & 99.556 & 99.280 & 86.116 & 85.786 & 92.684 \\
+Uniform & 99.288 & 98.166 & 86.753 & 86.254 & 92.615 \\
+Proposed & 99.691 & 99.752 & 86.926 & 87.151 & 93.380 \\
+Stricter holdouts &  &  &  &  &  \\
+FedAvg & 98.665 & 98.157 & 83.626 & 83.371 & 90.955 \\
+FedProx & 98.657 & 98.104 & 83.658 & 83.417 & 90.959 \\
+FedDyn & 98.551 & 97.994 & 84.589 & 84.495 & 91.407 \\
+FedAvgM & 98.393 & 97.627 & 84.405 & 84.310 & 91.184 \\
+FedVal & 98.673 & 98.531 & 83.727 & 83.710 & 91.160 \\
+FLTrust & 98.665 & 98.568 & 83.540 & 83.289 & 91.016 \\
+Zeno & 98.678 & 98.584 & 83.749 & 83.472 & 91.121 \\
+LSHFed & 98.547 & 98.152 & 83.762 & 83.471 & 90.983 \\
+FedHybrid & 98.637 & 98.136 & 83.649 & 83.352 & 90.944 \\
+Uniform & 97.294 & 96.272 & 84.626 & 84.413 & 90.651 \\
+Proposed & 98.641 & 98.690 & 84.985 & 84.948 & 91.816 \\
+\hline
+\end{tabular}
+\end{table*}
