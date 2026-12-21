@@ -11,7 +11,7 @@ The table records all 24 screened papers. The checksum manifest identifies 13 re
 | R07 | **FedAvgM**, section 4.2, momentum 0.9 chosen here. Replaces the paper's anomaly detector with the shared classifier. |
 | R08 | **FedDyn**, algorithm 1, full participation and dynamic linear correction, alpha 0.05. Two noisy local steps approximate the subproblem. |
 | R12 | Adversarial threat study. No attack implementation or resilience claim. |
-| R13 | **LSHFed** adaptation. Sixteen fixed random hyperplanes on flattened deltas, equal latencies, mean ranks for ties, deterministic hash-ring start and half the clients per round. Omits distributed peer election. |
+| R13 | **LSHFed** adaptation. The shared detector uses 16 fixed random hyperplanes. Rank the Hamming distances from the previous aggregate, using the mean update in round one. Keep half the client mass and divide boundary ties equally. The historical panel retains its original ring selection. No distributed election is simulated. |
 | R14 | FedForensics-IoT combines a CNN autoencoder with feature-distribution weighting. Requires nonpublic feature statistics outside the budget. |
 | R15 | CNN architecture study. The common-backbone comparison isolates aggregation. |
 | R16 | Blockchain MLP study. Ledger and network architecture differ. |

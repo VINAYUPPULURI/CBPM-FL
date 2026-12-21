@@ -36,6 +36,7 @@ def verify():
     assert len(a)==256
     assert list(a.groupby(['history','penalty','momentum']).macro.mean().idxmax())==selected()
     d=load('final')
+    verify_assignments(d, 'flip', 'affected_weight')
     assert set(d.seed)==set(range(6101,6125))
     assert d[d.method=='Proposed'].jain.min()>=.7-1e-6
     rows=[]
@@ -56,7 +57,7 @@ def verify():
         c=d[(d.dataset==v.dataset)&(d.k==v.k)&(d.b==v.b)&(d.split==v.split)&(d.t==20)&(d.flip==1)]
         z=c.pivot(index='seed',columns='method',values='macro')
         gap=(100*(z[v.left]-z[v.right])).round(9)
-        if gap.std()>0:np.testing.assert_allclose(ttest_rel(gap,0*gap).pvalue,v.paired_t,atol=1e-10)
+        check_t(v.paired_t,z[v.left],z[v.right],1e-10)
         nz=gap[gap!=0]
         rank=rankdata(abs(nz));stat=abs(np.sign(nz)@rank)
         def sums(r):

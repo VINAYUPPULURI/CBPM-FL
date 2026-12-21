@@ -48,7 +48,7 @@ Let N denote total training records, E local steps, K clients, D parameters and 
 | FLTrust | O(ERD+KD) | O(D+K) plus reference batch |
 | Zeno | O(KRD+K log K) | O(KR+KD) vectorized |
 | FedVal | O((K+5)RD+KD) | O(KR+KD) vectorized |
-| LSHFed | O(16KD+K log K) | O(16D+16K) |
+| LSHFed | O(16KD+K) | O(16D+16K) |
 | Proposed | O(RD+KD+16K) | O(D+K) persistent plus O(RD) reference batch |
 
 The two-row SVD takes O(D). Dense NumPy temporaries can add O(KD) memory including normalized or centered updates. A float32 broadcast and upload cost 8D bytes per client per round before headers under unicast. At T rounds multiply work and traffic by T. The trusted-only controls have no uploads.
@@ -61,8 +61,8 @@ The same frozen weights and training procedure are used in both experimental des
 
 - results/extension.csv.gz stores all 168,960 additional round records. stress_metrics.csv and stress_summary.csv in results/final_review use fractions. The latter averages round 40 over both client counts and allocations.
 - weighting.csv summarizes the primary extended comparison in percentage points. Average the 32 settings first within each seed, then pair the resulting 24 values. The uniform control keeps the same filter and changes the weights, which also changes the noise variance estimate. Noise draws are independent. stress_tests.csv includes 288 secondary tests per test type. scale.csv contains eight exploratory pooled contrasts with a separate Holm correction. These contrasts were added after the extension ran.
-- paper/figures contains three vector PDF figures and five LaTeX tables. Use a full-width figure for the two-panel plots. Each table is a complete table* environment. The corruption and weighting figures show pointwise t intervals on 24 seed averages. The duration figure averages rates and allocations.
-- The largest gain over uniform on CICIoT2023 occurred at 60 percent corruption. The history ablation alone lacked clear evidence of benefit. Interpret these observations alongside all conditions.
+- results/figures contains three vector PDF figures and five LaTeX tables. Use a full-width figure for the two-panel plots. Each table is a complete table* environment. The corruption and weighting figures show pointwise t intervals on 24 seed averages. The duration figure averages rates and allocations.
+- Read the per-condition results in stress_tests.csv alongside the pooled estimates.
 
 ## Gaussian privacy calculation
 
@@ -76,7 +76,7 @@ Repeating a mechanism on overlapping records costs additional privacy. With fixe
 
 AQA-FL is an unpublished earlier version of CBPM-FL. Its saved results provide the historical comparison.
 
-See pages 9 and 10. Use paper/figures/table_vi.tex for the historical comparison and paper/figures/table_vi_private.tex for the matched private detector. Include citations from the original Table VI for the historical methods and identify the earlier study as the source of its baseline data. Table numbering is automatic. These panels differ from the current project's larger training sets on pages 1–8.
+See pages 9 and 10. Use results/figures/table_vi.tex for the historical comparison and results/figures/table_vi_private.tex for the matched private detector. Include citations from the original Table VI for the historical methods and identify the earlier study as the source of its baseline data. Table numbering is automatic. These panels differ from the current project's larger training sets on pages 1–8.
 
 The fixed comparison panels in data/final/TableVI.npz contain all 96 assignments with training, test and reference data, labels and assignment digests. Repeated feature rows are stored once per dataset. The normal rerun recomputes all 2,112 shared evaluations and uses the 432 saved historical rows in results/comparison/selected_runs.csv. Use python code/table_comparison.py --run for the shared comparison alone and then bash code/run.sh verify.
 

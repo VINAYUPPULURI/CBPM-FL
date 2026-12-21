@@ -4,6 +4,12 @@
 
 The CSV files use `Proposed` for CBPM-FL, `NB` for N-BaIoT, `CIC` for CICIoT2023 and `Skew` for the non-IID allocation. The baselines are local adaptations of published methods.
 
+## Reading the revised comparisons
+
+- `F_NoProgress` disables the progress score, its history and the variance gate together. The measured gap reflects all three changes.
+- The shared LSHFed implementation splits the remaining weight equally among clients tied at the distance cutoff. The historical comparison keeps its original implementation.
+- Constant paired differences leave the paired t-test, confidence bounds and standardized effect blank. Those comparisons remain in the Holm family and cannot pass the joint test.
+
 ## Main experiment · 20 rounds
 
 | Question | File |

@@ -74,16 +74,16 @@ The benchmark uses a common detector and matched data splits for nine literature
 
 **Macro F1** gives equal importance to benign traffic and attacks by averaging their individual F1 scores. Each dot below shows a round-20 mean across client counts, data splits, noise levels and seeds. The two panels use different scales.
 
-![Round 20 macro F1 for CBPM-FL and nine baselines. CBPM-FL scored 99.611% on N-BaIoT and 86.033% on CICIoT2023.](docs/assets/benchmark.png)
+![Round 20 macro F1 for CBPM-FL and nine baselines. CBPM-FL scored 99.612% on N-BaIoT and 86.026% on CICIoT2023.](docs/assets/benchmark.png)
 
 | Dataset | CBPM-FL | FedAvg | FedProx | Gain over FedAvg |
 | --- | ---: | ---: | ---: | ---: |
-| CICIoT2023 | **86.033%** | 84.430% | 84.406% | +1.603 points |
-| N-BaIoT | **99.611%** | 99.551% | 99.551% | +0.060 points |
+| CICIoT2023 | **86.026%** | 84.428% | 84.410% | +1.599 points |
+| N-BaIoT | **99.612%** | 99.552% | 99.551% | +0.060 points |
 
 **How consistent was the improvement?** CBPM-FL had higher mean macro F1 in all 48 primary comparisons against FedAvg and FedProx. In 46, both the paired t-test and Wilcoxon signed-rank test supported the improvement after Holm correction. The [extended comparisons](results/final_review/stress_tests.csv) include settings where other methods scored higher.
 
-**How much did weighting contribute?** In the extended study, the researchers kept the momentum rule fixed and switched to equal weights. Mean macro F1 fell from 90.486% to 90.331%. The [paired estimate](results/final_review/weighting.csv) was **+0.155 percentage points** for adaptive weighting, with a 95% confidence interval of +0.132 to +0.177 points. The two studies use different test panels, so their scores cannot isolate the effect of training longer.
+**How much did weighting contribute?** In the extended study, the researchers kept the momentum rule fixed and switched to equal weights. Mean macro F1 fell from 90.488% to 90.338%. The [paired estimate](results/final_review/weighting.csv) was **+0.150 percentage points** for adaptive weighting, with a 95% confidence interval of +0.128 to +0.172 points. Adaptive weighting led in 17 of 32 settings, with 10 significant gains and two significant losses. The two studies use different test panels, so their scores cannot isolate the effect of training longer.
 
 [Chart data](results/final_review/benchmark.csv) · [Accuracy, precision, recall and macro F1](results/final_review/classification_percent.csv) · [Statistical tests](results/final_review/tests.csv)
 
@@ -105,12 +105,14 @@ python3 tools/check_results.py
 
 ```text
 Primary comparisons: 48/48 positive, 46/48 supported by both tests
-Proposed    N-BaIoT 99.611%  CICIoT2023 86.033%
-FedAvg      N-BaIoT 99.551%  CICIoT2023 84.430%
-FedProx     N-BaIoT 99.551%  CICIoT2023 84.406%
+Proposed    N-BaIoT 99.612%  CICIoT2023 86.026%
+FedAvg      N-BaIoT 99.552%  CICIoT2023 84.428%
+FedProx     N-BaIoT 99.551%  CICIoT2023 84.410%
 ```
 
 The check recomputes the comparison counts and three headline means per dataset from aggregate tables. Recomputing p-values from individual seeds requires the original run records.
+
+With NumPy, pandas and SciPy installed, run `python3 code/test_updates.py` for four [regression tests](code/test_updates.py) covering allocation, statistical edge cases, the progress ablation and LSHFed tie handling.
 
 ## Repository guide
 
@@ -142,7 +144,7 @@ python3 tools/plot_benchmark.py
 <details>
 <summary>Requirements for the full experiments</summary>
 
-The research scripts use Python 3.11 and [pinned dependencies](code/requirements.txt). Generating the manuscript plots requires Times New Roman. Both modes of [run.sh](code/run.sh) require additional local files and write outputs.
+The research scripts use Python 3.11 and [pinned dependencies](code/requirements.txt). The plot generator prefers Times New Roman and supports serif fallbacks. It writes to `results/figures/` to preserve the manuscript copies in `paper/figures/`. Both modes of [run.sh](code/run.sh) require additional local files and write outputs.
 
 Processed records, detailed logs, individual seed measurements and third-party PDFs remain outside this public repository. The [methods guide](docs/methods.md) describes the original workspace and [reference checksums](docs/references/checksums.json) identify the comparison papers.
 

@@ -6,6 +6,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.lines import Line2D
 from textwrap import fill
 D=Path('results/final_review')
+Path('results/figures').mkdir(exist_ok=True)
 a=pd.read_csv(D/'every_round.csv')
 t=pd.read_csv(D/'tests.csv')
 m=pd.read_csv(D/'membership.csv')
@@ -97,7 +98,7 @@ end()
 page(4,'Which components matter?','Ablations at round 20   /   Six clients   /   b = 4   /   Four dataset and allocation pairs')
 head(.17,'Full rule minus each variant in macro F1 points')
 q=t.query("family=='ablation'")
-labels={'NoProgress':'Remove current progress','NoRescue':'Remove weaker-class score','NoHistory':'Remove history','NoBalance':'Remove balance penalty','NoGate':'Remove noise gate','NoFloor':'Remove fairness constraint','NoMomentum':'Remove momentum','NoShrink':'Keep all past momentum','Uniform':'Use uniform weights','HalfRescue':'Halve weaker-class term','DoubleRescue':'Double weaker-class term','HalfHistory':'Halve history term','DoubleHistory':'Double history term'}
+labels={'NoProgress':'Remove progress, history and gate','NoRescue':'Remove weaker-class score','NoHistory':'Remove history','NoBalance':'Remove balance penalty','NoGate':'Remove noise gate','NoFloor':'Remove fairness constraint','NoMomentum':'Remove momentum','NoShrink':'Keep all past momentum','Uniform':'Use uniform weights','HalfRescue':'Halve weaker-class term','DoubleRescue':'Double weaker-class term','HalfHistory':'Halve history term','DoubleHistory':'Double history term'}
 rows=[]
 for key,label in labels.items():
     block=q[q.right=='F_'+key]
@@ -113,11 +114,12 @@ H,L,M=json.load(open('results/locked.json'))['parameters']
 para(.858,f'Eight combinations of history coefficient, imbalance penalty and momentum were scored on separate development panels. The selected values were {H:g}, {L:g} and {M:.2f}. The validation scores are available in validation.csv.')
 end()
 page(5,'Validation and limits','Interpretation of the final experiment and the earlier design iterations')
+near={row['dataset']:row['within_01'] for row in json.loads(Path('results/final_splits.json').read_text())['audit']}
 probe_mean=m[(m.method=='Proposed')&(m.flip==1)].AUC.mean()
 for y,h,s in [
 (.166,'01   Data separation','Each dataset uses 12,288 training, 1,024 trusted reference and 4,096 test rows. N-BaIoT holds out devices 2 and 3. CICIoT2023 holds out rounded feature groups because device identifiers are unavailable. Reference-only scaling, duplicate checks and a 0.001 near-match exclusion produced no exact overlap across roles.'),
-(.321,'02   Residual dependence','At the looser 0.01 threshold, 693 N-BaIoT and 332 CICIoT2023 test rows were near main training or reference rows. Related flows can remain. Preliminary experiments reused groups before a split correction. The final study is internal validation, not an external deployment test.'),
-(.47,'03   Statistical interpretation','The analysis pairs training seeds and uses two-sided paired t and exact Wilcoxon signed-rank tests. Holm adjustments apply separately to each test. The 95% intervals cover seed variation only. The pooled analysis averages settings inside each seed. The signed-rank interpretation assumes symmetric differences.'),
+(.321,'02   Residual dependence',f'At the looser 0.01 threshold, {near["NB"]} N-BaIoT and {near["CIC"]} CICIoT2023 test rows were near main training or reference rows. Related flows can remain. Preliminary experiments reused groups before a split correction. The final study is internal validation, not an external deployment test.'),
+(.47,'03   Statistical interpretation','The analysis pairs training seeds and uses two-sided paired t and exact Wilcoxon signed-rank tests. Holm adjustments apply separately to each test. Undefined paired t-tests cannot count as gains. Intervals cover seed variation only. The pooled analysis averages settings inside each seed. The signed-rank interpretation assumes symmetric differences.'),
 (.619,'04   What the privacy claim covers','The ideal Gaussian bound covers one training transcript with fixed preprocessing and record assignments. It excludes the trusted panel, tuning, diagnostics and repeated runs. All private uploads follow two noisy steps. The largest ε is a weak bound. The simulator is not a certified production privacy system.'),
 (.768,'05   Membership diagnostic',f"The loss-based membership probe averaged AUC {probe_mean:.4f} for the proposed rule under corruption. Both tests detected departures from 0.5 in {sum((m.wilcoxon_holm<.05)&(m.paired_t_holm<.05))} of 84 settings across methods. Fixed member and nonmember panels can introduce stable differences. A reversed ranking can exploit AUC below 0.5. This probe cannot certify privacy.")]:
     head(y,h);para(y+.038,s)
@@ -133,7 +135,10 @@ def export_paper_figures(last, output):
     mac_font = Path('/System/Library/Fonts/Supplemental/Times New Roman.ttf')
     if mac_font.is_file():
         font_manager.fontManager.addfont(mac_font)
-    font_manager.findfont(font, fallback_to_default=False)
+    installed={entry.name for entry in font_manager.fontManager.ttflist}
+    font=next(f for f in (font,'Liberation Serif','DejaVu Serif') if f in installed)
+    if font!='Times New Roman':
+        print('Figure font fallback:',font,'(install Times New Roman for IEEE output)')
 
     data = last.groupby(['dataset', 'rate', 'seed', 'method']).F1.mean().unstack()
     datasets = {'NB': 'N-BaIoT', 'CIC': 'CICIoT2023'}
@@ -192,7 +197,7 @@ def export_paper_figures(last, output):
         plt.close(chart)
 
 def export(label,y1,y2):
-    fig.savefig('paper/figures/'+label+'.pdf',bbox_inches=Bbox.from_extents(.41,11*(1-y2),8.09,11*(1-y1)))
+    fig.savefig('results/figures/'+label+'.pdf',bbox_inches=Bbox.from_extents(.41,11*(1-y2),8.09,11*(1-y1)))
 def latex(file,caption,labels,rows):
     bs=chr(92)
     lines=[bs+'begin{table*}[t]',bs+'centering',bs+'caption{'+caption+'}',bs+'label{tab:'+file+'}',bs+'small',bs+'begin{tabular}{l'+'r'*(len(labels)-1)+'}',bs+'hline']
@@ -200,7 +205,7 @@ def latex(file,caption,labels,rows):
         lines+=[' & '.join(row).replace('%',bs+'%').replace('−','-')+' '+bs*2]
         if j==0:lines+=[bs+'hline']
     lines.extend([bs+'hline',bs+'end{tabular}',bs+'end{table*}'])
-    Path('paper/figures/'+file+'.tex').write_text('\n'.join(lines)+'\n')
+    Path('results/figures/'+file+'.tex').write_text('\n'.join(lines)+'\n')
 s=pd.read_csv(D/'stress_summary.csv')
 q=pd.read_csv(D/'stress_tests.csv').query('t==40')
 p=pd.read_csv(D/'weighting.csv').iloc[0]
@@ -219,7 +224,7 @@ for j,ds in enumerate(['NB','CIC']):
     ax.set_xlabel('Labels inverted at affected clients (%)')
     ax.set_ylabel('Macro F1 (%)');ax.grid(axis='y',alpha=.25)
 fig.legend(*ax.get_legend_handles_labels(),loc='center',bbox_to_anchor=(.51,.505),ncol=4,frameon=False)
-export_paper_figures(last, Path('paper/figures'))
+export_paper_figures(last, Path('results/figures'))
 labels=['Dataset','Inverted','Proposed','Uniform','FedAvg','FedProx','FedDyn']
 rows=[]
 for ds in ['NB','CIC']:
@@ -246,13 +251,13 @@ ax.set_yticks(range(4),['0%','20%','40%','60%']);ax.set_ylabel('Labels inverted'
 ax.set_ylim(3.55,-.55);ax.set_xlabel('Adaptive minus uniform macro F1 (points, 95% CI)')
 ax.legend(loc='upper right',frameon=False)
 rows=[]
-for key,title in [('FedAvg','FedAvg'),('FedProx','FedProx'),('FedDyn','FedDyn'),('F_Uniform','Equal weights'),('F_NoProgress','Omit progress'),('F_NoRescue','Omit weak class'),('F_NoHistory','Omit history'),('F_NoBalance','Omit balance penalty')]:
+for key,title in [('FedAvg','FedAvg'),('FedProx','FedProx'),('FedDyn','FedDyn'),('F_Uniform','Equal weights'),('F_NoProgress','No progress chain'),('F_NoRescue','Omit weak class'),('F_NoHistory','Omit history'),('F_NoBalance','Omit balance penalty')]:
     b=q[q.baseline==key]
     rows.append([title,str(len(b)),f'{b.delta.mean():+.3f}',str(sum(b.delta>0)),str(sum(b.both&(b.delta>0))),str(sum(b.both&(b.delta<0)))])
 labels=['Comparator','Settings','Mean gap','Higher','Sig. gains','Sig. losses']
 table(.59,labels,rows,[.292,.12,.143,.115,.16,.17],.0265)
 latex('ablation_table','Paired macro F1 differences in points at round 40. Significant counts require both Holm-adjusted tests. Component exclusions use 24 clients and 60 percent corruption.',labels,rows)
-para(.851,'The last four rows cover 24 clients and 60% corruption only. Significant counts require both adjusted tests at 0.05 within 288 contrasts across rounds 20 and 40. Intervals in the figure are pointwise. The pooled result does not establish gains in every setting.')
+para(.851,'The last four rows use 24 clients and 60% inversion. The progress ablation removes the score, its history and the variance gate together. Both tests must pass after correction over 288 comparisons. Intervals are pointwise.')
 end()
 page(8,'Training duration and privacy cost','Stricter panel    /    Proposed method    /    Average across four label conditions and both allocations')
 a2=raw[raw.method=='Proposed']
@@ -305,9 +310,9 @@ printvi(orig,'offline',.21,.028)
 head(.459,'Stricter holdouts')
 printvi(orig,'holdout',.501,.028)
 head(.674,'How to read these results')
-para(.716,'NB denotes N-BaIoT and CIC denotes CICIoT2023. Skew is a 25% versus 75% attack split. Two clients each had 307 of 512 labels inverted. Each mean weights the four settings equally. The original Table VI supplied the baseline runs. FedAvg confusion counts matched in all 96 reconstructions.')
+para(.716,'NB denotes N-BaIoT and CIC denotes CICIoT2023. Skew is a 25% versus 75% attack split. Two clients each had 307 of 512 labels inverted. Each mean weights the four settings equally. The original study supplied the saved baseline runs. Assignment identifiers link these runs to the processed panels.')
 z=vs[(vs.panel==orig)&(vs.cell=='mean')&(vs.baseline=='AQA-FL')].set_index('arm')
-para(.812,f"Proposed minus AQA-FL was {z.loc['offline','delta']:+.3f} points on the original splits and {z.loc['holdout','delta']:+.3f} on stricter holdouts. Neither difference passed both Holm-adjusted tests. The new detector uses a bounded feature map and labeled reference data. This comparison measures whole systems. Page 10 holds the detector fixed.")
+para(.812,f"Proposed minus AQA-FL was {z.loc['offline','delta']:+.3f} points on the original splits and {z.loc['holdout','delta']:+.3f} on stricter holdouts. {int(z.both.sum())} of {len(z)} comparisons passed both Holm-adjusted tests. The new detector uses a bounded feature map and labeled reference data. This comparison measures whole systems. Page 10 holds the detector fixed.")
 end()
 latextable(orig,'table_vi','Offline binary IDS comparison on the original AQA-FL Table VI assignments. Mean macro F1 (percent) at round ten over 12 paired seeds. Two of six clients had about 60 percent inverted labels. Baseline scores use saved AQA-FL study runs. Methods differ in architecture and reference access.')
 page(10,'Private comparison on the same assignments','Macro F1 (%)    /    Round 10    /    6 clients    /    12 paired seeds    /    Gaussian multiplier 4')
@@ -316,7 +321,7 @@ printvi('Shared private','offline',.201,.0215)
 head(.477,'Stricter holdouts')
 printvi('Shared private','holdout',.515,.0215)
 para(.798,'All methods use the same bounded logistic detector, starting parameters and two noisy steps per client per round. The reference is available to methods that require it. Uniform keeps the proposed momentum filter. Each method uses independent noise.')
-para(.873,'The nine paper adaptations are described in the literature survey (papers.md). The matching noise-free results are in table_vi.csv. Paired tests and pointwise confidence intervals are in table_vi_tests.csv.')
+para(.873,'LSHFed uses the closest half by Hamming distance with fractional weights for cutoff ties. See papers.md for adaptations, table_vi.csv for means and table_vi_tests.csv for paired tests.')
 end()
 latextable('Shared private','table_vi_private','Shared detector with Gaussian multiplier 4. Mean macro F1 (percent) at round ten over 12 paired seeds. Two of six clients had about 60 percent inverted labels.')
 doc.close()

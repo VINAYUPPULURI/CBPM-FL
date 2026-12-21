@@ -40,7 +40,7 @@ jtembhurne@iiitn.ac.in}}
 A device with mislabeled traffic may still supply useful information to a federated intrusion detector. We studied how much weight to give its update when the server has a small labeled sample for evaluating the update.
 \draftpassage{In Class-Balanced Projected Momentum (CBPM-FL), the server measures the progress of each client on a small labeled sample, first on both classes together and then on the class with the higher loss. We also consider its progress in earlier rounds.}
 The server recalculates the weights at every round. We compared CBPM-FL with federated averaging (FedAvg) over 24 paired runs per setting. When we inverted about 60\% of the labels at one third of the sites, CBPM-FL gave higher mean macro F1 on N-BaIoT and CICIoT2023. On CICIoT2023 it detected about 25 more attacks per 4,096 decisions, with 40 fewer false alarms at round twenty.
-\draftpassage{When we repeated the comparison on a separate test sample with equal weights and the same momentum calculation, mean macro F1 fell by 0.155 percentage points at round forty.}
+\draftpassage{When we repeated the comparison on a separate test sample with equal weights and the same momentum calculation, mean macro F1 fell by 0.150 percentage points at round forty.}
 \end{abstract}
 \begin{IEEEkeywords}
 federated learning, intrusion detection, Internet of Things, label noise, client weighting, differential privacy
@@ -136,7 +136,7 @@ FedHybrid & $O(KD)$\\
 FLTrust & $O(ERD+KD)$\\
 FedVal & $O((K+5)RD+KD)$\\
 Zeno & $O(KRD+K\log K)$\\
-LSHFed & $O(16KD+K\log K)$\\
+LSHFed & $O(16KD+K)$\\
 CBPM-FL & $O(RD+KD+16K)$\\\hline
 \end{tabular}
 \end{table}
@@ -189,45 +189,45 @@ In the main experiment (seeds 6101--6124), six or twelve clients completed twent
 \footnotesize
 \begin{tabular}{lllrrrr}\hline
 Dataset & Split & Method & Accuracy & Precision & Recall & Macro F1\\\hline
-N-BaIoT & IID & CBPM-FL & 99.616 & 99.465 & 99.769 & 99.616\\
- &  & FedAvg & 99.546 & 99.464 & 99.629 & 99.546\\
- &  & FedProx & 99.546 & 99.464 & 99.628 & 99.546\\
- &  & FedDyn & 99.616 & 99.458 & 99.776 & 99.616\\
+N-BaIoT & IID & CBPM-FL & 99.617 & 99.465 & 99.771 & 99.617\\
+ &  & FedAvg & 99.547 & 99.464 & 99.631 & 99.547\\
+ &  & FedProx & 99.546 & 99.464 & 99.630 & 99.546\\
+ &  & FedDyn & 99.616 & 99.460 & 99.774 & 99.616\\
 \hline
- & Skew & CBPM-FL & 99.607 & 99.472 & 99.743 & 99.607\\
- &  & FedAvg & 99.556 & 99.445 & 99.669 & 99.556\\
- &  & FedProx & 99.555 & 99.445 & 99.667 & 99.555\\
- &  & FedDyn & 99.597 & 99.413 & 99.784 & 99.597\\
+ & Skew & CBPM-FL & 99.607 & 99.471 & 99.745 & 99.607\\
+ &  & FedAvg & 99.557 & 99.444 & 99.670 & 99.557\\
+ &  & FedProx & 99.555 & 99.446 & 99.666 & 99.555\\
+ &  & FedDyn & 99.595 & 99.414 & 99.779 & 99.595\\
 \hline
-CICIoT2023 & IID & CBPM-FL & 86.420 & 96.817 & 75.324 & 86.250\\
- &  & FedAvg & 84.917 & 95.497 & 73.295 & 84.711\\
- &  & FedProx & 84.902 & 95.495 & 73.264 & 84.694\\
- &  & FedDyn & 86.329 & 97.490 & 74.585 & 86.137\\
+CICIoT2023 & IID & CBPM-FL & 86.413 & 96.842 & 75.290 & 86.242\\
+ &  & FedAvg & 84.922 & 95.520 & 73.285 & 84.715\\
+ &  & FedProx & 84.915 & 95.519 & 73.272 & 84.708\\
+ &  & FedDyn & 86.356 & 97.578 & 74.571 & 86.164\\
 \hline
- & Skew & CBPM-FL & 86.013 & 96.989 & 74.462 & 85.817\\
- &  & FedAvg & 84.340 & 93.656 & 74.079 & 84.150\\
- &  & FedProx & 84.309 & 93.651 & 74.011 & 84.118\\
- &  & FedDyn & 85.635 & 94.689 & 76.133 & 85.468\\
+ & Skew & CBPM-FL & 86.006 & 96.937 & 74.487 & 85.811\\
+ &  & FedAvg & 84.331 & 93.658 & 74.062 & 84.141\\
+ &  & FedProx & 84.305 & 93.667 & 73.994 & 84.112\\
+ &  & FedDyn & 85.606 & 94.549 & 76.212 & 85.441\\
 \hline\end{tabular}\end{table*}
 
 For each seed from 7101 to 7124 we selected two of the six clients or eight of the 24 clients. At the selected sites we inverted 0\%, 20\%, 40\% or 60\% of the training labels. Every record inverted at 20\% was also inverted at 40\% and 60\%. Test labels remained unchanged. \draftpassage{Training continued for forty rounds at $b=4$. We used the second test sample for this experiment.}
 
 \subsection{Algorithm-Specific Settings}
 All FedAvg clients get a weight of $1/K$ when they have an equal number of samples. FedProx includes an additional penalty term $0.025\|\theta-\theta_t\|_2^2$ in the objective function.
-\draftpassage{In comparing FedAvgM \cite{flids,momentum}, FedDyn \cite{dyn}, FedVal \cite{val}, FLTrust \cite{trust}, Zeno \cite{zeno}, LSHFed \cite{lsh} and FedHybrid \cite{hybrid}, we used the same binary detector. The momentum in FedAvgM was 0.9 and the regularization coefficient in FedDyn was 0.05. Our adaptation of LSHFed selected half the clients using 16 random projections. FedVal, FLTrust and Zeno used the same reference records as CBPM-FL. In each protected run the clients used (\ref{grad}).}
+\draftpassage{In comparing FedAvgM \cite{flids,momentum}, FedDyn \cite{dyn}, FedVal \cite{val}, FLTrust \cite{trust}, Zeno \cite{zeno}, LSHFed \cite{lsh} and FedHybrid \cite{hybrid}, we used the same binary detector. The momentum in FedAvgM was 0.9 and the regularization coefficient in FedDyn was 0.05. Our adaptation of LSHFed used 16 random projections and shared the remaining weight equally among ties at the halfway cutoff. FedVal, FLTrust and Zeno used the same reference records as CBPM-FL. In each protected run the clients used (\ref{grad}).}
 
 \draftpassage{We tried two values each for $H$ (0.5, 1), $\lambda$ (1, 4) and $\mu$ (0.9, 0.95). For each dataset we kept aside 6,144 training and 2,048 validation records for this purpose. With six clients and $b=4$, the combination $(0.5,1,0.9)$ gave the highest mean macro F1 over eight seeds, both allocations and both datasets. The history decay and the lower bound on Jain's index remained fixed.}
 
 \subsection{Performance Metrics and Statistical Tests}
-For pooled data we add the confusion counts before calculating macro F1. Precision gives the fraction of alerts that correspond to attacks and recall the fraction of attacks detected. For the false positive rate (FPR), we divide the number of false alarms by the number of benign records.
+We calculate macro F1 from the confusion counts for each run and average the scores across seeds and settings. Precision gives the fraction of alerts that correspond to attacks and recall the fraction of attacks detected. For the false positive rate (FPR), we divide the number of false alarms by the number of benign records.
 
 Each seed gives one paired difference in macro F1. The exact two-sided Wilcoxon signed-rank test assumes symmetry of the differences under the null. We omit zero differences and assign average ranks to ties. For the mean differences we use paired $t$ tests and pointwise 95\% intervals.
 
-At round twenty, two datasets, two allocations, two client counts, three noise levels and two baselines give 48 primary comparisons. We apply Holm's correction \cite{holm} to each test type separately and repeat the adjustment across 517 comparisons as a sensitivity check. \draftpassage{We consider a difference significant if both adjusted $p$-values are below 0.05. For the comparison with equal weights at round forty, each seed gives one mean difference over 32 settings. For the individual settings we adjust for 288 comparisons at rounds twenty and forty.} All intervals describe training variation on fixed test records. Table~\ref{abl} summarizes the paired comparisons for each component of CBPM-FL.
+At round twenty, two datasets, two allocations, two client counts, three noise levels and two baselines give 48 primary comparisons. We apply Holm's correction \cite{holm} to each test type separately and repeat the adjustment across 517 comparisons as a sensitivity check. \draftpassage{We consider a difference significant if both adjusted $p$-values are below 0.05. For the comparison with equal weights at round forty, each seed gives one mean difference over 32 settings. For the individual settings we adjust for 288 comparisons at rounds twenty and forty.} When paired differences are constant, we leave the $t$ test and its interval undefined and retain the comparison in the correction. All intervals describe training variation on fixed test records. Table~\ref{abl} summarizes the paired comparisons for each component of CBPM-FL.
 
 \begin{table*}[!tb]
 \centering
-\caption{CBPM-FL minus each comparator at round forty in macro F1 points. Higher counts positive gaps. Significant gains and losses require both adjusted tests. Omissions use 24 clients and 60\% inversion.}
+\caption{CBPM-FL minus each comparator at round forty in macro F1 points. Higher counts positive gaps. Significant gains and losses require both adjusted tests. Omitting progress also removes its history and variance gate. Omissions use 24 clients and 60\% inversion.}
 \label{abl}
 \footnotesize
 
@@ -235,25 +235,25 @@ At round twenty, two datasets, two allocations, two client counts, three noise l
 \hline
 Comparator & Settings & Mean gap & Higher & Sig. gains & Sig. losses \\
 \hline
-FedAvg & 32 & +1.514 & 32 & 32 & 0 \\
+FedAvg & 32 & +1.520 & 32 & 32 & 0 \\
 FedProx & 32 & +1.546 & 32 & 32 & 0 \\
-FedDyn & 32 & +0.095 & 22 & 13 & 7 \\
-Equal weights & 32 & +0.155 & 20 & 10 & 0 \\
-Omit progress & 4 & +0.572 & 4 & 2 & 0 \\
-Omit weak class & 4 & +0.123 & 1 & 1 & 0 \\
-Omit history & 4 & +0.021 & 1 & 0 & 0 \\
-Omit balance penalty & 4 & +0.134 & 2 & 1 & 0 \\
+FedDyn & 32 & +0.095 & 22 & 14 & 7 \\
+Equal weights & 32 & +0.150 & 17 & 10 & 2 \\
+Omit progress & 4 & -0.073 & 2 & 0 & 0 \\
+Omit weak class & 4 & +0.104 & 2 & 1 & 0 \\
+Omit history & 4 & +0.023 & 2 & 1 & 0 \\
+Omit balance penalty & 4 & +0.149 & 3 & 1 & 0 \\
 \hline
 \end{tabular}
 \end{table*}
 \section{Results and Discussion}
 \subsection{Detection Under Label Corruption}
-Of the 4,096 CICIoT2023 test records, 2,048 were attacks. After twenty rounds under severe corruption, FedAvg missed an average of 538.9 attacks and CBPM-FL missed 514.2 (Table~\ref{main}). Recall increased from 73.69\% to 74.89\%. Detecting these additional attacks also produced about 40 fewer false alarms.
+Of the 4,096 CICIoT2023 test records, 2,048 were attacks. After twenty rounds under severe corruption, FedAvg missed an average of 539.2 attacks and CBPM-FL missed 514.3 (Table~\ref{main}). Recall increased from 73.67\% to 74.89\%. Detecting these additional attacks also produced about 40 fewer false alarms.
 
-Mean macro F1 increased from 84.430\% to 86.033\% on CICIoT2023 and from 99.551\% to 99.611\% on N-BaIoT. Both tests supported the gain in 46 of 48 comparisons with FedAvg and FedProx after adjustment for the 48 primary comparisons. \draftpassage{The same 46 remained significant after correction across 517 comparisons. Both exceptions were on N-BaIoT.}
+Mean macro F1 increased from 84.428\% to 86.026\% on CICIoT2023 and from 99.552\% to 99.612\% on N-BaIoT. Both tests supported the gain in 46 of 48 comparisons with FedAvg and FedProx after adjustment for the 48 primary comparisons. \draftpassage{The same 46 remained significant after correction across 517 comparisons. Both exceptions were on N-BaIoT.}
 
 \subsection{Detection at Matched Privacy Budgets}
-The macro F1 of CBPM-FL with six clients on IID CICIoT2023 at $b=4$ increased from 83.98\% at the fifth round to 86.22\% at the twentieth round. For twelve clients on the same data split, the increase in $b$ from 4 to 8 decreased the final F1 from 86.38\% to 86.23\%.
+The macro F1 of CBPM-FL with six clients on IID CICIoT2023 at $b=4$ increased from 83.97\% at the fifth round to 86.19\% at the twentieth round. For twelve clients on the same data split, the increase in $b$ from 4 to 8 decreased the final F1 from 86.40\% to 86.27\%.
 \draftpassage{With this change in $b$, the Gaussian DP bound on $\epsilon$ decreased from 8.306 to 3.747 at $\delta=10^{-6}$. Increasing $b$ also raises the variance against which we compare $V_a$ in (\ref{mix}).}
 
 Fig.~\ref{rates} shows how macro F1 varied with the fraction of inverted labels at round forty.
@@ -266,11 +266,11 @@ Fig.~\ref{rates} shows how macro F1 varied with the fraction of inverted labels 
 
 \subsection{Contribution of Each Score}
 Table~\ref{abl} gives the difference in macro F1 between the full rule and each reduced rule. A negative value favors removal.
-\draftpassage{With six clients and $b=4$ we tried 13 variations of the weighting and update rules. Omitting momentum reduced mean macro F1 at round twenty by 0.705 percentage points. Both tests supported the reduction in all four settings after adjustment for 52 comparisons. When we gave each client equal weight, only one of the four differences remained significant.}
+\draftpassage{With six clients and $b=4$ we tried 13 variations of the weighting and update rules. Omitting momentum reduced mean macro F1 at round twenty by 0.697 percentage points. Both tests supported the reduction in all four settings after adjustment for 52 comparisons. When we gave each client equal weight, only one of the four differences remained significant.}
 
-\draftpassage{To examine the effect of weighting alone, we put $w_i=1/K$ in the update and variance estimate, retaining the same momentum calculation. At round forty CBPM-FL gave 90.486\% mean macro F1 as against 90.331\% with equal weights. The gain averaged 0.155 points (95\% interval 0.132 to 0.177). All 24 seed averages favored CBPM-FL (paired $t$ test $p=9.29\times10^{-13}$, signed-rank test $p=1.19\times10^{-7}$).}
+\draftpassage{To examine the effect of weighting alone, we put $w_i=1/K$ in the update and variance estimate, retaining the same momentum calculation. At round forty CBPM-FL gave 90.488\% mean macro F1 as against 90.338\% with equal weights. The gain averaged 0.150 points (95\% interval 0.128 to 0.172). All 24 seed averages favored CBPM-FL (paired $t$ test $p=5.92\times10^{-13}$, signed-rank test $p=1.19\times10^{-7}$).}
 
-\draftpassage{On CICIoT2023 the direction of the difference depended on how many labels were inverted (Fig.~\ref{wg}). With 60\% inversion, macro F1 increased from 81.256\% with equal weights to 82.039\% with CBPM-FL. At 40\% inversion, equal weighting led by 0.181 points. When we omitted only the history term, none of the four differences in the extended experiment was significant.}
+\draftpassage{On CICIoT2023 the direction of the difference depended on how many labels were inverted (Fig.~\ref{wg}). With 60\% inversion, macro F1 increased from 81.279\% with equal weights to 82.018\% with CBPM-FL. At 40\% inversion, equal weighting led by 0.140 points. When we omitted only the history term, only the IID comparison on CICIoT2023 was significant at round forty.}
 
 \begin{figure}[!tb]
 \centering\includegraphics[width=\linewidth]{figures/weighting.pdf}
@@ -283,16 +283,16 @@ With $K$ clients, Jain's index \cite{jain} is
 \begin{equation}
  J=\frac{(\sum_i w_i)^2}{K\sum_i w_i^2}.
 \end{equation}
-If one client receives all the weight, $J=1/K$. On N-BaIoT under severe corruption, CBPM-FL reached 99.611\% macro F1 at round twenty while the mean index was 0.736. \draftpassage{Though the affected clients had one third of the training records, they received only 5.21\% of the weight on N-BaIoT and 11.16\% on CICIoT2023 on average at round twenty. The lower bound of 0.70 applies to $J$ in each round. Equal weights need not give equal detection rates.}
+If one client receives all the weight, $J=1/K$. On N-BaIoT under severe corruption, CBPM-FL reached 99.612\% macro F1 at round twenty while the mean index was 0.737. \draftpassage{Though the affected clients had one third of the training records, they received only 5.26\% of the weight on N-BaIoT and 11.21\% on CICIoT2023 on average at round twenty. The lower bound of 0.70 applies to $J$ in each round. Equal weights need not give equal detection rates.}
 
 \subsection{Client Count and Communication}
 If the number of examples is kept constant, then doubling the number of clients reduces the number of examples per client by half and increases the noise scale on each mean twofold.
-\draftpassage{When $b=4$, the increase from six to 24 clients raised mean macro F1 at round forty by 0.469 percentage points on N-BaIoT and 0.034 on CICIoT2023. After correction for eight exploratory comparisons, only the difference on N-BaIoT remained significant. On the second N-BaIoT test sample with 60\% inversion, FedDyn led CBPM-FL by 0.644 points (Fig.~\ref{rates}).}
+\draftpassage{When $b=4$, the increase from six to 24 clients raised mean macro F1 at round forty by 0.470 percentage points on N-BaIoT and 0.016 on CICIoT2023. After correction for eight exploratory comparisons, only the difference on N-BaIoT remained significant. On the second N-BaIoT test sample with 60\% inversion, FedDyn led CBPM-FL by 0.609 points (Fig.~\ref{rates}).}
 
 \subsection{Training Membership}
 What is the probability that, for a randomly selected training example and a randomly selected non-training example, the model will give a lower loss to the training example? We sorted the two data sets according to their negative cross-entropy with respect to the original labels. The membership AUC for random sorting is 0.5 if ties are counted as half.
 
-\draftpassage{At round twenty we compared the training records with 4,096 records kept aside for the membership test. With label inversion, the mean AUC for CBPM-FL was 0.4983. When we included the clean runs for all three methods, both tests detected departures from 0.5 in 74 of 84 settings after correction. Reversing the order changes an AUC below 0.5 to one above 0.5. Small differences between the two fixed samples may recur across seeds.}
+\draftpassage{At round twenty we compared the training records with 4,096 records kept aside for the membership test. With label inversion, the mean AUC for CBPM-FL was 0.4983. When we included the clean runs for all three methods, both tests detected departures from 0.5 in 71 of 84 settings after correction. Reversing the order changes an AUC below 0.5 to one above 0.5. Small differences between the two fixed samples may recur across seeds.}
 
 \subsection{Comparison on the Earlier AQA-FL Splits}
 In the comparison using seeds 1101--1112, six clients completed ten rounds of training on each data set (offline and at $b=4$). Each dataset supplied 3,072 training and 2,048 test samples. Tables~\ref{old} and~\ref{matched} report the offline and noise-protected comparisons, respectively.
@@ -323,35 +323,35 @@ CBPM-FL & 93.006 & 91.539\\\hline
 &\multicolumn{5}{c|}{Original splits}&\multicolumn{5}{c}{Stricter holdouts}\\
 \cline{2-11}
 Method & NB IID & NB skew & CIC IID & CIC skew & Mean & NB IID & NB skew & CIC IID & CIC skew & Mean\\\hline
-FedAvg~\cite{avg} & 99.552 & 99.329 & 86.181 & 85.992 & 92.763 & 98.665 & 98.157 & 83.626 & 83.371 & 90.955\\
-FedProx~\cite{prox} & 99.544 & 99.288 & 86.190 & 85.983 & 92.751 & 98.657 & 98.104 & 83.658 & 83.417 & 90.959\\
-FedDyn~\cite{dyn} & 99.300 & 99.223 & 86.896 & 86.463 & 92.970 & 98.551 & 97.994 & 84.589 & 84.495 & 91.407\\
-FedAvgM~\cite{momentum} & 99.316 & 98.758 & 86.505 & 86.363 & 92.736 & 98.393 & 97.627 & 84.405 & 84.310 & 91.184\\
-FedVal~\cite{val} & 99.561 & 99.540 & 86.263 & 86.142 & 92.877 & 98.673 & 98.531 & 83.727 & 83.710 & 91.160\\
-FLTrust~\cite{trust} & 99.561 & 99.556 & 85.949 & 85.735 & 92.700 & 98.665 & 98.568 & 83.540 & 83.289 & 91.016\\
-Zeno~\cite{zeno} & 99.556 & 99.565 & 86.151 & 86.051 & 92.831 & 98.678 & 98.584 & 83.749 & 83.472 & 91.121\\
-LSHFed~\cite{lsh} & 99.500 & 99.255 & 86.256 & 85.757 & 92.692 & 98.547 & 98.152 & 83.762 & 83.471 & 90.983\\
-FedHybrid~\cite{hybrid} & 99.556 & 99.280 & 86.116 & 85.786 & 92.684 & 98.637 & 98.136 & 83.649 & 83.352 & 90.944\\
-Uniform & 99.288 & 98.166 & 86.753 & 86.254 & 92.615 & 97.294 & 96.272 & 84.626 & 84.413 & 90.651\\
-\textbf{CBPM-FL} & \textbf{99.691} & \textbf{99.752} & \textbf{86.926} & \textbf{87.151} & \textbf{93.380} & \textbf{98.641} & \textbf{98.690} & \textbf{84.985} & \textbf{84.948} & \textbf{91.816}\\
+FedAvg~\cite{avg} & 99.561 & 99.361 & 86.198 & 85.960 & 92.770 & 98.645 & 98.067 & 83.762 & 83.458 & 90.983\\
+FedProx~\cite{prox} & 99.532 & 99.369 & 86.239 & 85.932 & 92.768 & 98.653 & 98.091 & 83.644 & 83.456 & 90.961\\
+FedDyn~\cite{dyn} & 99.382 & 99.072 & \textbf{87.056} & 86.526 & 93.009 & 98.584 & 98.124 & 84.489 & 84.326 & 91.381\\
+FedAvgM~\cite{momentum} & 99.325 & 98.759 & 86.647 & 86.264 & 92.748 & 98.527 & 97.439 & 84.512 & 84.211 & 91.172\\
+FedVal~\cite{val} & 99.561 & 99.520 & 86.205 & 86.075 & 92.840 & 98.653 & 98.458 & 83.766 & 83.728 & 91.151\\
+FLTrust~\cite{trust} & 99.561 & 99.552 & 85.933 & 85.724 & 92.693 & \textbf{98.673} & 98.576 & 83.537 & 83.273 & 91.015\\
+Zeno~\cite{zeno} & 99.561 & 99.556 & 86.184 & 86.040 & 92.835 & 98.669 & 98.633 & 83.643 & 83.422 & 91.092\\
+LSHFed~\cite{lsh} & 99.540 & 99.296 & 86.158 & 85.414 & 92.602 & 98.621 & 98.608 & 83.687 & 82.658 & 90.893\\
+FedHybrid~\cite{hybrid} & 99.556 & 99.381 & 86.100 & 85.885 & 92.731 & 98.649 & 98.157 & 83.616 & 83.373 & 90.949\\
+Uniform & 99.284 & 98.186 & 86.745 & 86.346 & 92.640 & 97.363 & 96.219 & 84.655 & 84.405 & 90.660\\
+\textbf{CBPM-FL} & \textbf{99.687} & \textbf{99.752} & 86.966 & \textbf{87.115} & \textbf{93.380} & 98.633 & \textbf{98.669} & \textbf{85.080} & \textbf{85.104} & \textbf{91.872}\\
 \hline\end{tabular}
 \end{table*}
 \draftpassage{We used the same allocation of records to clients as in the original AQA-FL experiments. All four confusion counts for FedAvg agreed with the earlier counts in each of the 96 runs. The offline comparisons use the saved results for AQA-FL and the other methods, including FL-CNN \cite{forensic} and MLP \cite{smallmlp} adaptations. The models differed in architecture and access to labels.}
 
 \draftpassage{On the original splits CBPM-FL gave 93.006\% mean macro F1 without privacy noise and AQA-FL gave 92.757\% (Table~\ref{old}). With the earlier stricter holdouts, AQA-FL led by 0.127 points (91.666\% against 91.539\%). Neither difference remained significant after correction across 45 comparisons.}
 
-\draftpassage{In Table~\ref{matched} all nine adaptations used the same detector. The earlier holdouts used devices 8 and 9 and separate CICIoT2023 feature groups, distinct from the round-forty test sample. On the earlier holdouts, CBPM-FL led FedAvg by 0.861 points and FedDyn by 0.408 points. Both gains remained significant after correction across 100 comparisons in each test.}
+\draftpassage{In Table~\ref{matched} all nine adaptations used the same detector. The earlier holdouts used devices 8 and 9 and separate CICIoT2023 feature groups, distinct from the round-forty test sample. On the earlier holdouts, CBPM-FL led FedAvg by 0.889 points and FedDyn by 0.491 points. Both gains remained significant after correction across 100 comparisons in each test.}
 
 \section{Limitations}
 The 24 seeds measure variation in training on the same test records. \draftpassage{Related flows may occur in different simulated partitions, particularly on CICIoT2023. In the preliminary runs we had reused the same holdout groups at different stages. We corrected the group selection and repeated the experiments. As earlier experiments used records from the same sources, this is an internal validation.}
 
-\draftpassage{Suppose that only one camera has seen an attack and that the reference set has no example of it. The update from this camera may help detect the attack even if it gets a low weight. On the second CICIoT2023 test sample with 60\% inversion, 96.51\% of the alerts corresponded to attacks. However, only 67.35\% of the attacks were detected.} With equal numbers of attacks and benign records, these counts give little indication of the daily alert volume at a new device.
+\draftpassage{Suppose that only one camera has seen an attack and that the reference set has no example of it. The update from this camera may help detect the attack even if it gets a low weight. On the second CICIoT2023 test sample with 60\% inversion, 96.55\% of the alerts corresponded to attacks. However, only 67.28\% of the attacks were detected.} With equal numbers of attacks and benign records, these counts give little indication of the daily alert volume at a new device.
 
 The membership tests covered individual checkpoints. What an observer could learn from the complete reporting history remains open. The privacy bound covers one run with fixed preprocessing and excludes evaluation and repeated releases. \draftpassage{Selection of the records, choice of the coefficients and disclosure of the reference set are also outside this bound. We used pseudorandom noise in finite precision.}
 
 \section{Conclusion and Future Work}
 CBPM-FL gave higher mean macro F1 than FedAvg and FedProx at round twenty on both datasets under severe label corruption. On N-BaIoT all three methods detected nearly all attacks. On CICIoT2023 the additional 25 detections per 4,096 decisions were accompanied by about 40 fewer false alarms.
-\draftpassage{At round forty the mean gain was 1.514 points over FedAvg and 0.155 points over equal weighting with the same momentum calculation. On CICIoT2023, equal weighting led at 40\% inversion and CBPM-FL at 60\%. If we omit one attack type from the reference set, how many such attacks will the detector miss?}
+\draftpassage{At round forty the mean gain was 1.520 points over FedAvg and 0.150 points over equal weighting with the same momentum calculation. On CICIoT2023, equal weighting led at 40\% inversion and CBPM-FL at 60\%. If we omit one attack type from the reference set, how many such attacks will the detector miss?}
 
 \begin{thebibliography}{00}
 \bibitem{avg} B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. Ag\"uera y Arcas, ``\href{https://proceedings.mlr.press/v54/mcmahan17a.html}{Communication-efficient learning of deep networks from decentralized data},'' in \emph{Proc. AISTATS}, vol. 54, 2017, pp. 1273--1282.

@@ -13,3 +13,11 @@ Evaluate every round. Positive class means attack. Macro F1 averages the two cla
 ## Extended validation design
 
 Freeze the previously selected parameters. Use new paired seeds 7101–7124, b=4, 6 and 24 clients, 40 rounds and four nested corruption rates on the same random third of clients. Primary extended contrast is Proposed minus F_Uniform at round 40, averaged equally across all conditions within each seed. Report separate condition tests at rounds 20 and 40, including FedAvg, FedProx and FedDyn, with Holm across all extended condition tests per test type. Remove each quality term and balance penalty separately at 24 clients and 60% corruption. No outcome-based stopping. A disjoint balanced 2,048-row panel per dataset excludes candidates within standardized maximum-coordinate distance 0.01 of the non-test pool or original test set. The source and held-out groups remain shared with the main experiment.
+
+## Interpretation of the revised runs
+
+The F_NoProgress ablation removes the direct progress term, its running history and the variance gate together. The class-specific term, balance penalty, Jain floor and momentum remain active. This estimates their combined contribution and cannot isolate the coefficient of current progress.
+
+The shared LSHFed adaptation selects the closest half by Hamming distance to the previous aggregate, starting with the mean update. It divides remaining mass equally across tied clients. The historical Table VI runs retain the earlier implementation.
+
+For constant paired differences the paired t-test, its interval and standardized effect are undefined. The CSV leaves them blank. Holm retains the full family size and undefined tests cannot pass the joint criterion. Private reruns draw fresh noise.

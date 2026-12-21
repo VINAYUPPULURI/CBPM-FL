@@ -31,6 +31,7 @@ def verify():
     d=pd.read_csv(R/'extension.csv.gz')
     keys=['dataset','k','split','rate','t']
     assert len(d)==48*88*40
+    verify_assignments(d, 'rate', 'affected')
     assert set(d.seed)==set(range(7101,7125))
     assert not d.duplicated(keys+['seed','method']).any()
     assert d.groupby(keys+['seed']).allocation.nunique().eq(1).all()
@@ -74,7 +75,7 @@ def verify():
     q.to_csv(D/'stress_tests.csv',index=False)
     z=f.groupby(['seed','method']).macro.mean().unstack()
     p=paired(z.Proposed,z.F_Uniform)
-    np.testing.assert_allclose(p['paired_t'],ttest_rel(z.Proposed,z.F_Uniform).pvalue,atol=1e-9)
+    check_t(p['paired_t'],z.Proposed,z.F_Uniform,1e-9)
     pd.DataFrame([p]).to_csv(D/'weighting.csv',index=False)
     print('Primary',p)
     print(s.macro.unstack().round(5))

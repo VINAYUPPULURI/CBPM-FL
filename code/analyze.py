@@ -6,8 +6,13 @@ R=Path('results')
 fields=['dataset','k','split','b','flip']
 metrics=['accuracy','precision','recall','macro','fpr','jain','affected_weight','retain']
 def holm(x):
-    a=x.to_numpy();order=a.argsort()
-    return np.minimum(1,np.maximum.accumulate(a[order]*np.arange(len(a),0,-1)))[order.argsort()]
+    # Keep undefined comparisons in the family size, but never reject them.
+    a=x.to_numpy(dtype=float)
+    missing=np.isnan(a)
+    a=np.where(missing,1.,a)
+    order=a.argsort()
+    adjusted=np.minimum(1,np.maximum.accumulate(a[order]*np.arange(len(a),0,-1)))[order.argsort()]
+    return np.where(missing,np.nan,adjusted)
 def paired(x,y,n=24):
     assert x.index.equals(y.index) and len(x)==n and not x.isna().any() and not y.isna().any()
     v=np.round(np.array(x-y)*100,9)
@@ -16,12 +21,40 @@ def paired(x,y,n=24):
     for i in r:hist=np.pad(hist,(0,i))+np.pad(hist,(i,0))
     stat=r@np.sign(v[v!=0])
     p=hist[abs(2*np.arange(len(hist))-sum(r))>=abs(stat)].sum()/hist.sum()
-    sd=v.std(ddof=1);delta=v.mean()
-    margin=student.ppf(.975,n-1)*sd/np.sqrt(n)
+    sd=0. if np.ptp(v)==0 else v.std(ddof=1)
+    delta=v.mean()
+    margin=student.ppf(.975,n-1)*sd/np.sqrt(n) if sd else np.nan
     return dict(n=n,left_F1=100*x.mean(),right_F1=100*y.mean(),delta=delta,low=delta-margin,high=delta+margin,
        median=np.median(v),wins=sum(v>0),ties=sum(v==0),losses=sum(v<0),dz=delta/sd if sd else np.nan,
-       wilcoxon=p,paired_t=2*student.sf(abs(delta)*np.sqrt(n)/sd,n-1) if sd else float(delta==0),
+       wilcoxon=p,paired_t=2*student.sf(abs(delta)*np.sqrt(n)/sd,n-1) if sd else np.nan,
        sign=binomtest(sum(v>0),len(r)).pvalue if len(r) else 1.)
+def check_t(result,x,y,atol):
+    gap=np.round(100*np.asarray(x-y),9)
+    if np.ptp(gap)==0:
+        assert np.isnan(result)
+    else:
+        np.testing.assert_allclose(result,ttest_rel(gap,np.zeros_like(gap)).pvalue,atol=atol)
+
+def verify_assignments(frame, level, affected):
+    """Replay allocation and check reported influence against individual weights."""
+    columns = [f'w{i}' for i in range(int(frame.k.max()))]
+    count = 0
+    for ds, runs in frame.groupby('dataset'):
+        with np.load(f'data/final/{ds}.npz') as data:
+            z = {name: data[name] for name in ('x', 'y')}
+        for (seed, k, split, rate), rows in runs.groupby(['seed','k','split',level]):
+            _, _, bad, digest = allocate(z, int(k), int(seed), split, int(rate))
+            assert rows.allocation.eq(digest).all(), (ds, seed, k, split, rate)
+            weighted = rows.loc[~rows.method.isin(['Reference','ReferenceM'])]
+            weights = weighted[columns].to_numpy()
+            assert np.isfinite(weights[:, :k]).all() and np.isnan(weights[:, k:]).all()
+            if rate:
+                np.testing.assert_allclose(weighted[affected], weights[:, bad].sum(1), atol=1e-6)
+            else:
+                assert weighted[affected].isna().all()
+            count += 1
+    print(f'Checked {count} {level} assignments and affected-client weights.')
+
 def load(stage):
     d=pd.read_csv(R/'rounds.csv.gz')
     assert d.groupby(fields+['seed']).allocation.nunique().eq(1).all()

@@ -75,7 +75,7 @@ def summarize():
                 for cell in cols+['mean']:
                     h=g.loc[cell] if cell!='mean' else g.groupby(level='seed').mean()
                     res=paired(h.Proposed,h[m],12)
-                    np.testing.assert_allclose(res['paired_t'],ttest_rel(h.Proposed,h[m]).pvalue,atol=1e-7)
+                    check_t(res['paired_t'],h.Proposed,h[m],1e-7)
                     tests.append(dict(panel=panel,arm=arm,baseline=m,cell=cell,**res))
     a=pd.DataFrame(tables);q=pd.DataFrame(tests)
     assert len(q)==245

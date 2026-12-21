@@ -5,6 +5,10 @@ import hashlib
 LR=1.5
 STEPS=2
 def allocate(z,k,seed,split,flip):
+    if split not in ('IID', 'Skew'):
+        raise ValueError(f'Unknown allocation: {split}')
+    if k < 2 or len(z['y']) % k or (split == 'Skew' and (k % 2 or (len(z['y']) // k) % 4)):
+        raise ValueError('Cannot allocate all records with the requested split')
     rng=np.random.default_rng([seed,k,27])
     n=len(z['y'])//k
     ids=np.arange(n*k)
@@ -44,15 +48,17 @@ def plane(d,g,l,st,noise,key):
     if revised:key=key.removeprefix('M_')
     k,p=d.shape
     unit=normalize(g.mean(0))
-    progress=d@unit
+    progress=None if key=="NoProgress" else d@unit
     rescue=(d@normalize(g[l.argmax()]))*abs(l[1]-l[0])/max(l.sum(),1e-12)
     history=st.get('hist',np.zeros(k))
     beta={'SlowHistory':.9,'FastHistory':.25}.get(key,.7)
-    st['hist']=beta*history+(1-beta)*progress
+    if progress is not None:
+        st['hist']=beta*history+(1-beta)*progress
     a={'HalfRescue':.5,'DoubleRescue':2.,'NoRescue':0.}.get(key,1.)
     h={'HalfHistory':.5,'DoubleHistory':2.,'NoHistory':0.}.get(key,1.)
     h*=histcoef
-    score=(key!='NoProgress')*progress+a*rescue+h*history
+    # Joint ablation removes the progress term, its history and its variance gate.
+    score=a*rescue if progress is None else progress+a*rescue+h*history
     scale=max(score.std(),noise,1e-8) if key!='FixedScale' else .1
     prob=softmax((score-score.mean())/scale)
     if final and key not in ('NoBalance','Uniform'):
@@ -68,7 +74,7 @@ def plane(d,g,l,st,noise,key):
     dev=prob-1/k
     factor=min(1,np.sqrt((1/.70-1)/max(k*(dev@dev),1e-20)))
     weights=1/k+dev*(1 if key=='NoFloor' else factor)
-    if revised and key!='NoGate':
+    if revised and key!='NoGate' and progress is not None:
         signal=max(0.,1-noise**2/max(progress.var(ddof=1),1e-20))
         weights=1/k+signal*(weights-1/k)
     if key=='Uniform' :weights=np.ones(k)/k
@@ -104,12 +110,18 @@ def update(key,w,d,st,X,Y,noise,t):
     if key=='FedHybrid':a=softmax(-np.linalg.norm(d-d.mean(0),axis=1))
     elif key=='LSHFed':
         projections=st['lsh']
-        dist=((d@projections>0)!=(st.get('last',np.zeros(len(w)))@projections>0)).sum(1)
-        q=(k-rankdata(dist)+1)/k
-        rep=(q+(k+1)/(2*k))/2
-        point=int(hashlib.sha256(f'{t}_42'.encode()).hexdigest(),16)/2**256
-        start=np.searchsorted(np.cumsum(rep/rep.sum()),point)
-        a*=0;a[(start+np.arange(k//2))%k]=2/k
+        # Bootstrap with the consensus delta. Later rounds use the last aggregate.
+        previous=st.get('last',d.mean(0))
+        dist=((d@projections>0)!=(previous@projections>0)).sum(1)
+        # Select half the client mass by Hamming distance. At the cutoff
+        # distribute remaining mass equally among ties, independent of row order.
+        quota=k//2
+        cutoff=np.partition(dist,quota-1)[quota-1]
+        close=dist<cutoff
+        tied=dist==cutoff
+        a=close.astype(float)
+        a[tied]=(quota-close.sum())/tied.sum()
+        a/=quota
         st['last']=a@d
     elif key=='Zeno':
         losses=np.logaddexp(0,(X@(w+d).T)*(1-2*Y[:,None])).mean(0)
