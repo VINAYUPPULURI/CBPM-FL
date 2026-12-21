@@ -2,7 +2,7 @@
 
 [Paper](paper/CBPM-FL.pdf) · [Code](code/model.py) · [Results](results/README.md) · [Experiment report](results/Experiment%20report.pdf) · [Methods](docs/methods.md) · [Citation](CITATION.cff)
 
-**Venkata Krishna Sai Vinay Uppuluri · Tejavathu Vishal · Jitendra Tembhurne**
+**Venkata Krishna Sai Vinay Uppuluri · Tejavathu Vishal · Jitendra Tembhurne · Syeda Zeenat Marshoodulla**
 
 **CBPM-FL trains a shared detector to classify IoT network traffic as benign or malicious.** The project studies how a server can combine updates from multiple clients when some training labels are wrong and noise added for privacy makes update quality harder to judge.
 
