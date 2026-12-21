@@ -295,11 +295,6 @@ If one client receives all the weight, $J=1/K$. On N-BaIoT under severe corrupti
 If the number of examples is kept constant, then doubling the number of clients reduces the number of examples per client by half and increases the noise scale on each mean twofold.
 \draftpassage{When $b=4$, the increase from six to 24 clients raised mean macro F1 at round forty by 0.470 percentage points on N-BaIoT and 0.016 on CICIoT2023. After correction for eight exploratory comparisons, only the difference on N-BaIoT remained significant. On the second N-BaIoT test sample with 60\% inversion, FedDyn led CBPM-FL by 0.609 points (Fig.~\ref{rates}).}
 
-\subsection{Training Membership}
-What is the probability that, for a randomly selected training example and a randomly selected non-training example, the model will give a lower loss to the training example? We sorted the two data sets according to their negative cross-entropy with respect to the original labels. The membership AUC for random sorting is 0.5 if ties are counted as half.
-
-\draftpassage{At round twenty we compared the training records with 4,096 records kept aside for the membership test. With label inversion, the mean AUC for CBPM-FL was 0.4983. When we included the clean runs for all three methods, both tests detected departures from 0.5 in 71 of 84 settings after correction. Reversing the order changes an AUC below 0.5 to one above 0.5. Small differences between the two fixed samples may recur across seeds.}
-
 \subsection{Comparison on the Earlier AQA-FL Splits}
 In the comparison using seeds 1101--1112, six clients completed ten rounds of training on each data set (offline and at $b=4$). Each dataset supplied 3,072 training and 2,048 test samples. Tables~\ref{old} and~\ref{matched} report the offline and noise-protected comparisons, respectively.
 
@@ -348,6 +343,11 @@ Uniform & 99.284 & 98.186 & 86.745 & 86.346 & 92.640 & 97.363 & 96.219 & 84.655 
 
 \draftpassage{In Table~\ref{matched} all nine adaptations used the same detector. The earlier holdouts used devices 8 and 9 and separate CICIoT2023 feature groups, distinct from the round-forty test sample. On the earlier holdouts, CBPM-FL led FedAvg by 0.889 points and FedDyn by 0.491 points. Both gains remained significant after correction across 100 comparisons in each test.}
 
+\subsection{Training Membership}
+What is the probability that, for a randomly selected training example and a randomly selected non-training example, the model will give a lower loss to the training example? We sorted the two data sets according to their negative cross-entropy with respect to the original labels. The membership AUC for random sorting is 0.5 if ties are counted as half.
+
+\draftpassage{At round twenty we compared the training records with 4,096 records kept aside for the membership test. With label inversion, the mean AUC for CBPM-FL was 0.4983. When we included the clean runs for all three methods, both tests detected departures from 0.5 in 71 of 84 settings after correction. Reversing the order changes an AUC below 0.5 to one above 0.5. Small differences between the two fixed samples may recur across seeds.}
+
 \section{Limitations}
 The 24 seeds measure variation in training on the same test records. \draftpassage{Related flows may occur in different simulated partitions, particularly on CICIoT2023. In the preliminary runs we had reused the same holdout groups at different stages. We corrected the group selection and repeated the experiments. As earlier experiments used records from the same sources, this is an internal validation.}
 
@@ -355,10 +355,12 @@ The 24 seeds measure variation in training on the same test records. \draftpassa
 
 The membership tests covered individual checkpoints. What an observer could learn from the complete reporting history remains open. The privacy bound covers one run with fixed preprocessing and excludes evaluation and repeated releases. \draftpassage{Selection of the records, choice of the coefficients and disclosure of the reference set are also outside this bound. We used pseudorandom noise in finite precision.}
 
+\newpage
 \section{Conclusion and Future Work}
 CBPM-FL gave higher mean macro F1 than FedAvg and FedProx at round twenty on both datasets under severe label corruption. On N-BaIoT all three methods detected nearly all attacks. On CICIoT2023 the additional 25 detections per 4,096 decisions were accompanied by about 40 fewer false alarms.
 \draftpassage{At round forty the mean gain was 1.520 points over FedAvg and 0.150 points over equal weighting with the same momentum calculation. On CICIoT2023, equal weighting led at 40\% inversion and CBPM-FL at 60\%. If we omit one attack type from the reference set, how many such attacks will the detector miss?}
 
+\IEEEtriggeratref{9}
 \begin{thebibliography}{00}
 \bibitem{avg} B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. Ag\"uera y Arcas, ``\href{https://proceedings.mlr.press/v54/mcmahan17a.html}{Communication-efficient learning of deep networks from decentralized data},'' in \emph{Proc. AISTATS}, vol. 54, 2017, pp. 1273--1282.
 \bibitem{flids} B. Olanrewaju-George and B. Pranggono, ``\href{https://doi.org/10.1016/j.csa.2024.100068}{Federated learning-based intrusion detection system for the internet of things using unsupervised and supervised deep learning models},'' \emph{Cyber Security Appl.}, vol. 3, Art. no. 100068, 2025.
