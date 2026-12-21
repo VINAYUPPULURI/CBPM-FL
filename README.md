@@ -4,19 +4,94 @@
 
 **Venkata Krishna Sai Vinay Uppuluri · Tejavathu Vishal · Jitendra Tembhurne**
 
-How much should a server trust a client's update when some training labels are wrong and privacy noise obscures the signal?
+**CBPM-FL trains a shared detector to classify IoT network traffic as benign or malicious.** The project studies how a server can combine updates from multiple clients when some training labels are wrong and noise added for privacy makes update quality harder to judge.
 
-**Class-Balanced Projected Momentum (CBPM-FL)** uses a small labeled reference sample to score each update. It moves client weights closer to equal shares when noise dominates and filters the momentum carried into the next round.
+In the main experiment, CBPM-FL reached **86.03% macro F1 on CICIoT2023**, compared with **84.43% for FedAvg**. The improvement was smaller on N-BaIoT, where both methods already exceeded 99.5%.
 
-## Benchmark
+[How it works](#how-it-works) · [Experiments](#experiments) · [Results](#results) · [Check the results](#check-the-results-in-a-fresh-clone) · [Repository guide](#repository-guide)
+
+## Why client weights matter
+
+Imagine six IoT networks training a detector together. Each network keeps its traffic records locally and sends the server a model update. Two networks have accidentally labeled many attacks as benign and vice versa.
+
+With equal amounts of training data, **FedAvg** gives every client one sixth of the influence. The two affected clients therefore control one third of the update. Discarding them entirely could also lose useful information.
+
+**Class-Balanced Projected Momentum (CBPM-FL)** adjusts each client's influence every round. The server has a separate, trusted sample of 512 benign and 512 attack records. It uses that sample to judge whether an update is likely to help, without knowing which clients have incorrect labels.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Global model"] --> B["Local training<br/>with Gaussian noise"]
+    B --> C["Score each<br/>client update"]
+    R["Labeled reference<br/>sample"] --> C
+    C --> D["Adjust weights<br/>and combine"]
+    D --> E["Filter momentum<br/>and update model"]
+    E --> A
+```
+
+### 1. Train locally
+
+Each simulated client starts with the same logistic regression detector and takes two local training steps. The client adds Gaussian noise to each mean gradient before sending the resulting model update to the server.
+
+### 2. Score each update
+
+The server compares the direction of each update with the direction that would reduce errors on the reference sample.
+
+| Signal | What the server asks |
+| --- | --- |
+| Overall progress | Does the update help the detector across both classes? |
+| Weaker-class progress | Does it help the class with the higher current loss? |
+| History | Has this client consistently contributed useful updates in earlier rounds? |
+
+For example, if attacks are harder to detect than benign traffic, an update that improves attack detection receives extra credit. That bonus shrinks as the two class losses converge.
+
+### 3. Choose weights and update the model
+
+The server rewards useful updates while penalizing a combined update that favors one class too strongly. It keeps **Jain’s fairness index at or above 0.70** to limit how much influence a few clients can accumulate. When privacy noise could explain the observed score differences, the weights move closer to equal shares.
+
+**Projected momentum** controls what the model remembers. The server keeps the part of past momentum aligned with the two class gradients and reduces the remaining component when its estimated noise is high. It then combines that history with the current weighted update.
+
+See [the equations and computational cost](docs/methods.md) or follow `refstats()`, `plane()` and `assigned()` in [model.py](code/model.py).
+
+## Experiments
+
+Both studies use **N-BaIoT** and **CICIoT2023**. The IID split assigns records randomly. In the non-IID split, attacks account for 25% of the records at half the clients and 75% at the others, before label inversion.
+
+| Setting | Main benchmark | Extended study |
+| --- | --- | --- |
+| Clients | 6 or 12 | 6 or 24 |
+| Communication rounds | 20 | 40 |
+| Gaussian noise multiplier | 2, 4 or 8 | 4 |
+| Labels inverted at affected clients | 60% | 0%, 20%, 40% or 60% |
+| Affected share of clients | One third | One third |
+| Paired seeds | 24 | 24 fresh seeds |
+| Test records per dataset | 4,096 | 2,048 on a separate panel |
+
+The benchmark uses a common detector and matched data splits for nine literature-based adaptations. CBPM-FL also requires labeled server data, which FedAvg and FedProx do not use. The [protocol](code/protocol.md) describes the split checks and the [literature review](docs/references/papers.md) explains the baseline choices.
+
+## Results
+
+**Macro F1** gives equal importance to benign traffic and attacks by averaging their individual F1 scores. Each dot below shows a round-20 mean across client counts, data splits, noise levels and seeds. The two panels use different scales.
 
 ![Round 20 macro F1 for CBPM-FL and nine baselines. CBPM-FL scored 99.611% on N-BaIoT and 86.033% on CICIoT2023.](docs/assets/benchmark.png)
 
-The panels use different scales. Each dot averages IID and non-IID splits, 6 and 12 clients, three noise multipliers and 24 paired seeds. One third of the clients had approximately 60% of their training labels inverted.
+| Dataset | CBPM-FL | FedAvg | FedProx | Gain over FedAvg |
+| --- | ---: | ---: | ---: | ---: |
+| CICIoT2023 | **86.033%** | 84.430% | 84.406% | +1.603 points |
+| N-BaIoT | **99.611%** | 99.551% | 99.551% | +0.060 points |
 
-CBPM-FL scored higher than FedAvg and FedProx in **48 of 48** primary comparisons. **46 of 48** passed both the paired t-test and Wilcoxon signed-rank test after Holm correction. The [extended comparisons](results/final_review/stress_tests.csv) include settings where other methods scored higher.
+**How consistent was the improvement?** CBPM-FL had higher mean macro F1 in all 48 primary comparisons against FedAvg and FedProx. In 46, both the paired t-test and Wilcoxon signed-rank test supported the improvement after Holm correction. The [extended comparisons](results/final_review/stress_tests.csv) include settings where other methods scored higher.
+
+**How much did weighting contribute?** In the extended study, the researchers kept the momentum rule fixed and switched to equal weights. Mean macro F1 fell from 90.486% to 90.331%. The [paired estimate](results/final_review/weighting.csv) was **+0.155 percentage points** for adaptive weighting, with a 95% confidence interval of +0.132 to +0.177 points. The two studies use different test panels, so their scores cannot isolate the effect of training longer.
 
 [Chart data](results/final_review/benchmark.csv) · [Accuracy, precision, recall and macro F1](results/final_review/classification_percent.csv) · [Statistical tests](results/final_review/tests.csv)
+
+### What the evaluation covers
+
+- **Privacy.** The [privacy calculations](results/final_review/privacy.csv) bound the influence of one record in a single training run under fixed preprocessing and client assignments. They exclude tuning and repeated releases.
+- **Fairness.** Jain’s index measures how evenly clients share influence. Individual devices can still have different detection rates.
+- **Generalization.** The experiments simulate clients on fixed test samples. The paired tests measure variation across training seeds. Related CICIoT2023 flows may still span partitions, and performance on new live networks remains unknown.
 
 ## Check the results in a fresh clone
 
@@ -36,21 +111,6 @@ FedProx     N-BaIoT 99.551%  CICIoT2023 84.406%
 ```
 
 The check recomputes the comparison counts and three headline means per dataset from aggregate tables. Recomputing p-values from individual seeds requires the original run records.
-
-## One training round
-
-```mermaid
-flowchart TD
-    A[Global model] --> B[Clients train locally with Gaussian noise]
-    B --> C[Server scores progress, weaker class and history]
-    R[Labeled reference sample] --> C
-    C --> D[Balance classes and limit weight concentration]
-    D --> E[Adjust weights for noise and aggregate updates]
-    E --> F[Filter momentum and update the global model]
-    F --> A
-```
-
-The server maintains a Jain weight index of at least 0.70. This measures how influence is distributed among clients. Privacy bounds apply to individual records in a single training run with fixed preprocessing and assignments. See the [protocol](code/protocol.md) for assumptions about simulated clients and test splits.
 
 ## Repository guide
 
