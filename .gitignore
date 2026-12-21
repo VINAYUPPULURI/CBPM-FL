@@ -11,7 +11,7 @@ __pycache__/
 *.fdb_latexmk
 /DATASET/
 /data/
-/Literature Survey Reference Papers/*.pdf
+/docs/references/*.pdf
 /results/*
 !/results/Experiment report.pdf
 !/results/locked.json
@@ -20,3 +20,4 @@ __pycache__/
 /results/final_review/checkpoints.csv
 /results/final_review/stress_metrics.csv
 /results/final_review/membership.csv
+!/results/README.md

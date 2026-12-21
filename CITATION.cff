@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this implementation or its results, please cite this repository."
+type: software
+title: "CBPM-FL for IoT Intrusion Detection Under Label Corruption"
+authors:
+  - family-names: Uppuluri
+    given-names: Venkata Krishna Sai Vinay
+  - family-names: Tejavathu
+    given-names: Vishal
+  - family-names: Tembhurne
+    given-names: Jitendra
+repository-code: "https://github.com/VINAYUPPULURI/CBPM-FL"

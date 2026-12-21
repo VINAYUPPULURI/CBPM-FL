@@ -3,10 +3,10 @@ from scipy.stats import rankdata
 import json,hashlib
 from itertools import product
 def verify():
-    papers=json.loads(Path('Literature Survey Reference Papers/checksums.json').read_text())
+    papers=json.loads(Path('docs/references/checksums.json').read_text())
     assert len(papers)==13
     for name,digest in papers.items():
-        assert hashlib.sha256((Path('Literature Survey Reference Papers')/name).read_bytes()).hexdigest()==digest
+        assert hashlib.sha256((Path('docs/references')/name).read_bytes()).hexdigest()==digest
     for ds in ('NB','CIC'):
         with np.load('data/final/'+ds+'.npz') as z,np.load('data/final/tune'+ds+'.npz') as t,np.load('data/final/probe'+ds+'.npz') as p:
             ids=np.r_[z['train_id'],z['ref_id'],z['test_id'],t['train_id'],t['val_id'],p['probe_id']]
